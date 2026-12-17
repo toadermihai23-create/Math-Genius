@@ -89,12 +89,14 @@ export const examResult = (s, attempt) => {
 };
 
 // Zile consecutive cu activitate
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
 export const streak = (days = []) => {
   const set = new Set(days);
   let n = 0;
   const d = new Date();
-  if (!set.has(d.toISOString().slice(0, 10))) d.setDate(d.getDate() - 1);
-  while (set.has(d.toISOString().slice(0, 10))) {
+  if (!set.has(ymd(d))) d.setDate(d.getDate() - 1);
+  while (set.has(ymd(d))) {
     n++;
     d.setDate(d.getDate() - 1);
   }
@@ -105,5 +107,5 @@ export const lastNDays = (n) =>
   Array.from({ length: n }, (_, i) => {
     const d = new Date();
     d.setDate(d.getDate() - (n - 1 - i));
-    return d.toISOString().slice(0, 10);
+    return ymd(d);
   });

@@ -50,6 +50,13 @@ export function TeacherHome({ nav }) {
           </div>
         );
       })}
+      {s.cloud.mode === 'cloud' ? (
+        <div className="card dim small">
+          {s.students.length === 0 && <b>Încă niciun elev. </b>}
+          Elevii apar aici după ce deschid linkul și își scriu numele. Ca să poată trimite rezolvări, invită-i pe
+          pagină ca <b>Contributor</b> din meniul de partajare (Share).
+        </div>
+      ) : (
       <div className="row gap8" style={{ marginTop: 8 }}>
         <input placeholder="Nume elev nou" value={name} onChange={(e) => setName(e.target.value)} />
         <button
@@ -63,6 +70,7 @@ export function TeacherHome({ nav }) {
           Adaugă
         </button>
       </div>
+      )}
 
       <h3 className="section">Plan pentru toată clasa</h3>
       <PlanEditor
@@ -71,8 +79,12 @@ export function TeacherHome({ nav }) {
         note="Se aplică tuturor elevilor (suprascrie planurile individuale)."
       />
 
-      <h3 className="section">Setări</h3>
-      <Settings />
+      {s.cloud.mode !== 'cloud' && (
+        <>
+          <h3 className="section">Setări</h3>
+          <Settings />
+        </>
+      )}
     </div>
   );
 }

@@ -3,26 +3,85 @@ import { useStore, actions } from './store.js';
 import * as St from './views/Student.jsx';
 import * as Tc from './views/Teacher.jsx';
 
-// ───────── Autentificare simplă: elev (nume) sau profesor (PIN) ─────────
+// ───────── Autentificare ─────────
+// cloud: profesor = proprietarul paginii (fără PIN); elev = contul claude.ai, cu numele scris o dată
+// local: elev (nume) sau profesor (PIN)
 function Login() {
   const s = useStore();
+  const c = s.cloud;
   const [mode, setMode] = useState(null);
   const [name, setName] = useState('');
   const [pin, setPin] = useState('');
   const [err, setErr] = useState('');
+  const meDoc = c.mode === 'cloud' ? s.students.find((x) => x.id === c.me) : null;
 
-  return (
-    <div className="page login">
+  const header = (
+    <>
       <div className="logo">
         Math<span>++</span>
       </div>
       <h1 className="login-title">Pregătire pentru Evaluarea Națională</h1>
       <p className="dim">Subiecte pe structura examenului, capitole cu tipuri de probleme și formule — rezolvate pas cu pas.</p>
-
       <div className="demo-card">
         <div className="demo-q">25 × 11 = ?</div>
         <div className="demo-a">2 + 5 = 7 → 275</div>
       </div>
+    </>
+  );
+
+  if (c.mode === 'loading' || (c.mode === 'cloud' && !c.loaded && !c.error)) {
+    return (
+      <div className="page login">
+        {header}
+        <p className="dim">Se încarcă datele clasei…</p>
+      </div>
+    );
+  }
+
+  if (c.mode === 'cloud') {
+    return (
+      <div className="page login">
+        {header}
+        <div className="stack">
+          {c.isOwner && (
+            <button className="btn primary block" onClick={() => actions.login('teacher')}>
+              Intră ca profesor
+            </button>
+          )}
+          {meDoc ? (
+            <button className={`btn ${c.isOwner ? 'ghost' : 'primary'} block`} onClick={() => actions.login('student', meDoc.id)}>
+              {c.isOwner ? 'Testează ca elev' : `Continuă ca ${meDoc.name}`}
+            </button>
+          ) : !c.canWrite ? (
+            <div className="card dim small">
+              Poți vedea aplicația, dar nu poți salva rezolvări. Cere profesorului să te invite pe această pagină ca
+              <b> Contributor</b> (sau Editor), apoi redeschide linkul.
+            </div>
+          ) : (
+            <>
+              {c.isOwner && <div className="dim small">sau testează ca elev:</div>}
+              <div className="row gap8">
+                <input placeholder="Numele tău (îl vede profesorul)" value={name} onChange={(e) => setName(e.target.value)} />
+                <button
+                  className="btn primary"
+                  disabled={!name.trim()}
+                  onClick={() => actions.login('student', actions.addStudent(name).id)}
+                >
+                  Intră
+                </button>
+              </div>
+            </>
+          )}
+          {c.error && <div className="err">Nu s-a putut sincroniza ({c.error}). Verifică conexiunea și redeschide pagina.</div>}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="page login">
+      {header}
+      {c.error === 'timeout' && <div className="card dim small">Baza de date nu răspunde — lucrezi offline, datele rămân pe acest dispozitiv.</div>}
 
       {!mode && (
         <div className="stack">
@@ -120,7 +179,8 @@ export default function App() {
   const role = s.session.role;
   const validStudent = role === 'student' && s.students.some((x) => x.id === s.session.studentId);
 
-  if (!role || (role === 'student' && !validStudent)) {
+  const teacherOk = role === 'teacher' && (s.cloud.mode !== 'cloud' || s.cloud.isOwner);
+  if (!role || (role === 'student' && !validStudent) || (role === 'teacher' && !teacherOk) || s.cloud.mode === 'loading') {
     return (
       <Shell>
         <Login />
