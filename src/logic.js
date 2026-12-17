@@ -21,6 +21,26 @@ export const stepOrder = (exId, i) => {
   return h % 2 === 0 ? ['ok', 'bad'] : ['bad', 'ok'];
 };
 
+// Subiectul III: are variante pentru fiecare pas?
+export const hasAlts = (ex) => ex.kind === 'open' && ex.parts.every((p) => p.steps.every((st) => st.alts?.length === 3));
+
+// Ordinea celor 4 variante ale unui pas (0 = corectă), deterministă pe exercițiu/subpunct/pas
+export const altOrder = (exId, label, k) => {
+  let h = 2166136261;
+  for (const c of `${exId}|${label}|${k}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  const a = [0, 1, 2, 3];
+  for (let j = 3; j > 0; j--) {
+    h = Math.imul(h ^ (h >>> 13), 2654435761) >>> 0;
+    const r = h % (j + 1);
+    [a[j], a[r]] = [a[r], a[j]];
+  }
+  return a;
+};
+
+// Subiectul III: punctele pașilor aleși corect (ca în barem)
+export const scoreSteps = (ex, stepPoints) =>
+  ex.parts.reduce((sum, p) => sum + p.steps.reduce((a, st, k) => a + (stepPoints?.[p.label]?.[k] ? st.points : 0), 0), 0);
+
 // Subiectul I/II: 5p doar dacă toți pașii aleși sunt corecți și răspunsul final este corect
 export const scoreMC = (ex, stepChoices, finalChoice) =>
   stepChoices.every(Boolean) && stepChoices.length === ex.steps.length && finalChoice === ex.correct ? ex.points : 0;

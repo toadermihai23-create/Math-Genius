@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { M, Figure, Tag, GeoFig } from './ui.jsx';
 import { actions, useStore, planFor } from '../store.js';
-import { scoreMC, stepOrder, lastSub } from '../logic.js';
+import { scoreMC, stepOrder, lastSub, altOrder, hasAlts, scoreSteps } from '../logic.js';
 import { chapterById } from '../data/chapters.js';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
@@ -50,6 +50,16 @@ export default function Exercise({ ex, studentId, attemptId = null, onNext }) {
             immediate={plan.immediateFeedback}
             onSubmit={(payload) => {
               actions.submit({ studentId, exerciseId: ex.id, attemptId, kind: 'mc', max: ex.points, ...payload });
+              setRetry(false);
+            }}
+          />
+        ) : hasAlts(ex) ? (
+          <StepRunner
+            key={retry ? 'r' : 'n'}
+            ex={ex}
+            immediate={plan.immediateFeedback}
+            onSubmit={(payload) => {
+              actions.submit({ studentId, exerciseId: ex.id, attemptId, kind: 'open', mode: 'choice', max: ex.points, ...payload });
               setRetry(false);
             }}
           />
@@ -176,6 +186,135 @@ function MCRunner({ ex, immediate, onSubmit }) {
             {immediate ? 'Verifică' : 'Trimite profesorului'}
           </button>
         </div>
+      )}
+    </div>
+  );
+}
+
+// ───────── Subiectul III: rezolvare pe pașii barem-ului, câte 4 variante pe pas ─────────
+// Elevul construiește rezolvarea pas cu pas: la fiecare pas alege una din 4 variante
+// (una corectă, trei cu greșeli tipice). Pasul ales se adaugă la rezolvare și se trece la următorul.
+// Punctaj: punctele pasului (ca în barem) dacă a ales varianta corectă.
+function StepRunner({ ex, immediate, onSubmit }) {
+  const flat = ex.parts.flatMap((p) => p.steps.map((st, k) => ({ p, st, k })));
+  const [i, setI] = useState(0);
+  const [picks, setPicks] = useState(() => Object.fromEntries(ex.parts.map((p) => [p.label, []])));
+  const [revealed, setRevealed] = useState(false);
+  const total = flat.length;
+  const cur = flat[i];
+  const geo = ex.figure?.kind === 'geo' ? ex.figure : null;
+
+  const optText = (st, o) => (o === 0 ? st.text : st.alts[o - 1].text);
+  const pick = (o) => {
+    setPicks((x) => ({ ...x, [cur.p.label]: Object.assign([...x[cur.p.label]], { [cur.k]: o }) }));
+    if (immediate) setRevealed(true);
+    else setI(i + 1);
+  };
+
+  // figura: construcțiile pașilor deja rezolvați (ultimul evidențiat)
+  const layers = [];
+  if (geo) {
+    flat.slice(0, i).forEach(({ p, k }, j) => {
+      const shapes = geo.steps?.[p.label]?.[k];
+      if (shapes) layers.push({ shapes, state: j === i - 1 ? 'active' : 'done' });
+    });
+  }
+  const lastPick = cur ? picks[cur.p.label][cur.k] : undefined;
+
+  return (
+    <div>
+      <div className="steps-track">
+        {Array.from({ length: total + 1 }, (_, k) => (
+          <span key={k} className={k < i ? 'on' : k === i ? 'cur' : ''} />
+        ))}
+      </div>
+
+      {geo && i > 0 && (
+        <div className="barem-fig solve-fig">
+          <GeoFig geo={geo} layers={layers} />
+          <div className="small dim" style={{ textAlign: 'center' }}>Figura se completează cu fiecare pas rezolvat</div>
+        </div>
+      )}
+
+      {ex.parts.map((p) => {
+        const first = flat.findIndex((x) => x.p === p);
+        if (first > i) return null;
+        const doneHere = flat.filter((x, j) => x.p === p && j < i);
+        const activeHere = cur && cur.p === p;
+        return (
+          <div key={p.label} className="solve">
+            <div className="barem-head">
+              <span>
+                <b>{p.label})</b> <M>{p.statement}</M>
+              </span>
+              <b className="mono">{p.points}p</b>
+            </div>
+            {doneHere.length > 0 && (
+              <div className="solve-lines">
+                {doneHere.map(({ st, k }) => {
+                  const o = picks[p.label][k];
+                  return (
+                    <div key={k} className={`sline ${immediate ? (o === 0 ? 'ok' : 'no') : ''}`}>
+                      <span className="bn">{k + 1}</span>
+                      <M>{immediate ? st.text : optText(st, o)}</M>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            {activeHere && (
+              <div className="step active">
+                <div className="step-n">
+                  Pasul {cur.k + 1} din {p.steps.length} · {cur.st.points}p · alege continuarea corectă a rezolvării
+                </div>
+                {altOrder(ex.id, p.label, cur.k).map((o) => {
+                  let cls = 'choice';
+                  if (revealed) cls += o === 0 ? ' right' : lastPick === o ? ' wrong' : ' faded';
+                  return (
+                    <button key={o} className={cls} disabled={revealed} onClick={() => pick(o)}>
+                      <M>{optText(cur.st, o)}</M>
+                    </button>
+                  );
+                })}
+                {revealed && (
+                  <div className={`explain ${lastPick === 0 ? 'good' : 'bad'}`}>
+                    <b>{lastPick === 0 ? `Corect! +${cur.st.points}p` : 'Nu e varianta corectă.'}</b>{' '}
+                    <M>{lastPick === 0 ? cur.st.why || '' : cur.st.alts[lastPick - 1].why}</M>
+                    <button
+                      className="btn primary block"
+                      style={{ marginTop: 10 }}
+                      onClick={() => {
+                        setRevealed(false);
+                        setI(i + 1);
+                      }}
+                    >
+                      Continuă
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })}
+
+      {i >= total && (
+        <>
+          <div className="hint">
+            {immediate
+              ? 'Ai parcurs toate pașii. Trimite ca să primești punctajul.'
+              : 'Rezolvarea ta e completă. Punctajul pe barem și rezolvarea corectă apar după aprobarea profesorului.'}
+          </div>
+          <button
+            className="btn primary block"
+            onClick={() => {
+              const stepPoints = Object.fromEntries(ex.parts.map((p) => [p.label, p.steps.map((_, k) => picks[p.label][k] === 0)]));
+              onSubmit({ choices: picks, stepPoints, autoScore: scoreSteps(ex, stepPoints) });
+            }}
+          >
+            {immediate ? 'Verifică' : 'Trimite profesorului'}
+          </button>
+        </>
       )}
     </div>
   );
@@ -314,7 +453,7 @@ function ReviewOpen({ ex, sub }) {
               {sub.work[p.label].answer && <div>Rezultat: {sub.work[p.label].answer}</div>}
             </div>
           )}
-          <BaremPart ex={ex} part={p} pts={sub.stepPoints?.[p.label] || []} graded />
+          <BaremPart ex={ex} part={p} pts={sub.stepPoints?.[p.label] || []} picks={sub.choices?.[p.label]} graded />
         </div>
       ))}
       <div className="hint">Se punctează orice altă modalitate de rezolvare corectă a problemei.</div>
@@ -325,7 +464,7 @@ function ReviewOpen({ ex, sub }) {
 // ───────── Rezolvarea pe structura barem-ului (Subiectul III) ─────────
 // Fiecare subpunct: enunț + punctaj; fiecare pas: ce se scrie, de ce, câte puncte.
 // La geometrie, figura se construiește pas cu pas: pasul activ e evidențiat.
-export function BaremPart({ ex, part, pts = [], graded = false }) {
+export function BaremPart({ ex, part, pts = [], picks, graded = false }) {
   const n = part.steps.length;
   const [active, setActive] = useState(n - 1);
   const geo = ex.figure?.kind === 'geo' ? ex.figure : null;
@@ -366,6 +505,16 @@ export function BaremPart({ ex, part, pts = [], graded = false }) {
         <div key={k} className={`bstep ${k === active ? 'on' : ''}`} onClick={() => setActive(k)}>
           <span className="bn">{k + 1}</span>
           <div>
+            {picks?.[k] > 0 && st.alts?.[picks[k] - 1] && (
+              <div className="picked-wrong">
+                <div className="crossed">
+                  <M>{st.alts[picks[k] - 1].text}</M>
+                </div>
+                <div className="bwhy">
+                  ✗ <M>{st.alts[picks[k] - 1].why}</M>
+                </div>
+              </div>
+            )}
             <M>{st.text}</M>
             {st.why && (
               <div className="bwhy">

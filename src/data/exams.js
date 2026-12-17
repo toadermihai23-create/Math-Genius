@@ -11,7 +11,9 @@
 //                      Punctaj complet (5p) doar dacă TOȚI pașii și răspunsul final sunt corecți.
 // Problemă Subiect III:
 //   parts[]          – a), b); fiecare cu steps[] punctați ca în barem (1p/pas)
+//                      + alts (sub3-alts.js): 3 variante greșite pe pas → elevul alege din 4
 import { GEO_FIGS } from './geo-figs.js';
+import { SUB3_ALTS } from './sub3-alts.js';
 
 const t = String.raw;
 
@@ -744,7 +746,21 @@ const en2026 = [
 ];
 
 // Figurile de geometrie (Subiectul III.4–6), cu construcțiile pe pașii barem-ului.
-const withFigs = (items) => items.map((it) => (GEO_FIGS[it.id] ? { ...it, figure: { kind: 'geo', ...GEO_FIGS[it.id] } } : it));
+// Subiectul III: fiecare pas primește 3 variante greșite (alts) → elevul alege din 4.
+const withAlts = (it) =>
+  it.kind !== 'open' || !SUB3_ALTS[it.id]
+    ? it
+    : {
+        ...it,
+        parts: it.parts.map((p) => ({
+          ...p,
+          steps: p.steps.map((st, k) => ({ ...st, alts: (SUB3_ALTS[it.id][p.label]?.[k] || []).map(([text, why]) => ({ text, why })) })),
+        })),
+      };
+const withFigs = (items) => items.map((it0) => {
+  const it = withAlts(it0);
+  return GEO_FIGS[it.id] ? { ...it, figure: { kind: 'geo', ...GEO_FIGS[it.id] } } : it;
+});
 
 export const EXAMS = [
   { id: 'model2027', title: 'Model EN 2027', subtitle: 'Varianta model publicată de CNCE · cu barem oficial', items: withFigs(model2027) },

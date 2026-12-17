@@ -249,7 +249,7 @@ export function Approvals({ back }) {
   const s = useStore();
   const pending = s.submissions.filter((x) => x.status === 'pending').sort((a, b) => a.createdAt - b.createdAt);
   const [openId, setOpenId] = useState(null);
-  const mcPending = pending.filter((x) => x.kind === 'mc');
+  const mcPending = pending.filter((x) => x.kind === 'mc' || x.mode === 'choice');
   const name = (id) => s.students.find((x) => x.id === id)?.name || '?';
 
   const current = pending.find((x) => x.id === openId);
@@ -261,7 +261,7 @@ export function Approvals({ back }) {
       {pending.length === 0 && <div className="card dim">Totul e la zi. 🎉</div>}
       {mcPending.length > 0 && (
         <button className="btn primary block" onClick={() => mcPending.forEach((x) => actions.approve(x.id))}>
-          Aprobă toate grilele ({mcPending.length}) cu punctajul automat
+          Aprobă toate grilele și problemele pe pași ({mcPending.length}) cu punctajul automat
         </button>
       )}
       {pending.map((sub) => {
@@ -276,7 +276,7 @@ export function Approvals({ back }) {
                 {ex.nr ? `.${ex.nr}` : ''} · {chapterById(ex.chapter).title}
               </small>
             </div>
-            <span className="dim small">{sub.kind === 'mc' ? `auto ${sub.autoScore}p` : 'de corectat'}</span>
+            <span className="dim small">{sub.autoScore != null ? `auto ${sub.autoScore}p` : 'de corectat'}</span>
           </div>
         );
       })}
@@ -288,9 +288,9 @@ function ApproveOne({ sub, name, onClose }) {
   const ex = exerciseById(sub.exerciseId);
   const [note, setNote] = useState('');
   const [pts, setPts] = useState(() =>
-    ex.kind === 'open' ? Object.fromEntries(ex.parts.map((p) => [p.label, p.steps.map(() => false)])) : null,
+    ex.kind === 'open' ? Object.fromEntries(ex.parts.map((p) => [p.label, p.steps.map((_, k) => !!sub.stepPoints?.[p.label]?.[k])])) : null,
   );
-  const openScore = pts ? Object.values(pts).flat().filter(Boolean).length : 0;
+  const openScore = pts ? ex.parts.reduce((a, p) => a + p.steps.reduce((b, st, k) => b + (pts[p.label][k] ? st.points : 0), 0), 0) : 0;
 
   return (
     <div className="page">
@@ -329,18 +329,42 @@ function ApproveOne({ sub, name, onClose }) {
             <div className="part-head">
               <b>{p.label})</b> <M>{p.statement}</M>
             </div>
-            <div className="mywork">
-              <div className="mono dim">REZOLVAREA ELEVULUI</div>
-              <pre>{sub.work?.[p.label]?.text || '(gol)'}</pre>
-              <div>
-                Rezultat: <b>{sub.work?.[p.label]?.answer || '—'}</b> · barem: <M>{p.answer}</M>
+            {sub.choices ? (
+              <div className="mywork">
+                <div className="mono dim">PAȘII ALEȘI DE ELEV</div>
+                {p.steps.map((st, k) => {
+                  const o = sub.choices[p.label]?.[k];
+                  const ok = o === 0;
+                  return (
+                    <div key={k} className={`sline ${ok ? 'ok' : 'no'}`}>
+                      <span className="bn">{k + 1}</span>
+                      <span>
+                        <M>{ok ? st.text : st.alts[o - 1]?.text || '—'}</M>
+                        {!ok && st.alts[o - 1] && (
+                          <span className="bwhy">
+                            {' '}
+                            ✗ <M>{st.alts[o - 1].why}</M>
+                          </span>
+                        )}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
-            </div>
+            ) : (
+              <div className="mywork">
+                <div className="mono dim">REZOLVAREA ELEVULUI</div>
+                <pre>{sub.work?.[p.label]?.text || '(gol)'}</pre>
+                <div>
+                  Rezultat: <b>{sub.work?.[p.label]?.answer || '—'}</b> · barem: <M>{p.answer}</M>
+                </div>
+              </div>
+            )}
             <details className="mywork">
               <summary className="mono dim">REZOLVAREA COMPLETĂ (barem{ex.figure?.kind === 'geo' ? ' + figură pas cu pas' : ''})</summary>
               <BaremPart ex={ex} part={p} />
             </details>
-            <div className="mono dim">BAREM — bifează pașii realizați</div>
+            <div className="mono dim">BAREM — bifează pașii realizați{sub.choices ? ' (precompletat din alegerile elevului)' : ''}</div>
             {p.steps.map((st, k) => (
               <label key={k} className={`barem-row ${pts[p.label][k] ? 'on' : ''}`}>
                 <input

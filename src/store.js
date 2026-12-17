@@ -206,7 +206,7 @@ export const actions = {
     const plan = planFor(state, sub.studentId);
     const full = { id: uid(), createdAt: Date.now(), status: 'pending', ...sub };
     // Mod antrenament (setat de profesor): grilele se corectează imediat.
-    if (plan.immediateFeedback && sub.kind === 'mc') {
+    if (plan.immediateFeedback && (sub.kind === 'mc' || sub.mode === 'choice')) {
       Object.assign(full, { status: 'approved', score: full.autoScore, approvedAt: Date.now(), auto: true });
     }
     const days = state.activity[sub.studentId] || [];

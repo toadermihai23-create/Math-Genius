@@ -33,6 +33,10 @@ for (const ex of all) {
       const ps = p.steps.reduce((a, s) => a + s.points, 0);
       if (ps !== p.points) errs.push(`${ex.id} ${p.label}: pași ${ps}p ≠ ${p.points}p`);
       tex(p.statement, ex.id); p.steps.forEach((s) => tex(s.text, ex.id));
+      p.steps.forEach((s, k) => {
+        if ((s.alts || []).length !== 3) errs.push(`${ex.id} ${p.label}${k + 1}: ${(s.alts || []).length} variante greșite (trebuie 3)`);
+        (s.alts || []).forEach((a) => { tex(a.text, ex.id); if (!a.why) errs.push(`${ex.id} ${p.label}${k + 1}: variantă fără explicație`); if (a.text === s.text) errs.push(`${ex.id}: variantă identică cu pasul corect`); });
+      });
     });
   }
 }

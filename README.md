@@ -31,7 +31,7 @@ proprietarul paginii intră ca **profesor** (fără PIN), iar elevii intră cu c
 
 - **Subiectele I și II (grilă):** fiecare pas are **două variante** (una corectă). Elevul alege la fiecare pas,
   apoi răspunsul final. **5p doar dacă drumul ales este corect până la capăt** (altfel 0p, ca în barem).
-- **Subiectul III:** elevul scrie rezolvarea pentru a) și b); profesorul bifează pașii din barem (1p/pas).
+- **Subiectul III:** elevul construiește rezolvarea pas cu pas, pe pașii barem-ului: la fiecare pas alege una din 4 variante (una corectă, trei cu greșeli tipice), iar pasul ales se adaugă la rezolvare; la geometrie figura se completează cu fiecare pas. Punctajul automat = punctele pașilor aleși corect; profesorul vede pașii aleși, cu baremul precompletat, și poate ajusta.
   Rezolvarea se afișează pe structura barem-ului (subpunct → pași → puncte). La geometrie (III.4–6)
   fiecare pas are **figura lui**: construcțiile pasului (înălțimi, unghiuri drepte, triunghiuri asemenea)
   sunt evidențiate, iar figura se construiește pas cu pas.
@@ -52,6 +52,7 @@ proprietarul paginii intră ca **profesor** (fără PIN), iar elevii intră cu c
 - `src/data/practice.js` — exerciții suplimentare pentru tipurile care nu apar în subiecte
 - `src/data/manuals.js` — 118 exerciții din manualele digitale (cls. VI–VIII, paginile de evaluare/recapitulare), câte un set pentru fiecare capitol, cu sursa „Manual cls. … · Unitatea …”
 - `src/data/formulas.js` — formularul complet V–VIII
+- `src/data/sub3-alts.js` — cele 3 variante greșite (cu explicație) pentru fiecare pas al problemelor de Subiectul III
 - `src/data/geo-figs.js` — figurile de geometrie pentru Subiectul III, cu construcțiile pe pași
 - `src/logic.js` — punctare, progres, rezultate
 - `src/store.js` — stare: baza de date a paginii claude.ai (sincronizare elev–profesor) sau `localStorage` local
