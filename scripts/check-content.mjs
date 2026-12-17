@@ -1,0 +1,48 @@
+// Verifică datele: capitole/tipuri valide, punctaje barem, structura examenelor.
+import katex from 'katex';
+import { CHAPTERS } from '../src/data/chapters.js';
+import { EXAMS } from '../src/data/exams.js';
+import { PRACTICE } from '../src/data/practice.js';
+
+const errs = [];
+const tex = (s, where) => {
+  for (const m of String(s).matchAll(/\$([^$]+)\$/g)) {
+    try { katex.renderToString(m[1], { throwOnError: true }); } catch (e) { errs.push(`${where}: KaTeX ${e.message.slice(0, 80)}`); }
+  }
+};
+const texBlock = (s, where) => { try { katex.renderToString(s, { throwOnError: true }); } catch (e) { errs.push(`${where}: KaTeX ${e.message.slice(0, 80)}`); } };
+
+const all = [...EXAMS.flatMap((e) => e.items), ...PRACTICE];
+const ids = new Set();
+for (const ex of all) {
+  if (ids.has(ex.id)) errs.push(`duplicat ${ex.id}`); ids.add(ex.id);
+  const ch = CHAPTERS.find((c) => c.id === ex.chapter);
+  if (!ch) errs.push(`${ex.id}: capitol ${ex.chapter}`);
+  else if (!ch.types.some((t) => t.id === ex.type)) errs.push(`${ex.id}: tip ${ex.type}`);
+  tex(ex.statement, ex.id);
+  if (ex.kind === 'mc') {
+    if (!(ex.correct >= 0 && ex.correct < ex.options.length)) errs.push(`${ex.id}: correct`);
+    ex.options.forEach((o) => tex(o, ex.id));
+    ex.steps.forEach((s, i) => { if (!s.ok || !s.bad) errs.push(`${ex.id}: pas ${i} fără 2 variante`); tex(s.ok, ex.id); tex(s.bad, ex.id); tex(s.why || '', ex.id); });
+  } else {
+    const sum = ex.parts.reduce((a, p) => a + p.points, 0);
+    if (sum !== ex.points) errs.push(`${ex.id}: părți ${sum}p ≠ ${ex.points}p`);
+    ex.parts.forEach((p) => {
+      const ps = p.steps.reduce((a, s) => a + s.points, 0);
+      if (ps !== p.points) errs.push(`${ex.id} ${p.label}: pași ${ps}p ≠ ${p.points}p`);
+      tex(p.statement, ex.id); p.steps.forEach((s) => tex(s.text, ex.id));
+    });
+  }
+}
+for (const e of EXAMS) {
+  const by = { I: 0, II: 0, III: 0 };
+  e.items.forEach((it) => (by[it.subject] += it.points));
+  if (by.I !== 30 || by.II !== 30 || by.III !== 30) errs.push(`${e.id}: structură ${JSON.stringify(by)}`);
+}
+for (const c of CHAPTERS) {
+  c.theory.forEach((s) => s.items.forEach((it, i) => texBlock(it.f, `${c.id} teorie ${s.title} #${i}`)));
+  c.examples.forEach((x) => { tex(x.problem, c.id); x.steps.forEach((s) => tex(s, c.id)); });
+  c.types.forEach((t) => { if (!all.some((x) => x.chapter === c.id && x.type === t.id)) errs.push(`${c.id}/${t.id}: fără exerciții`); });
+}
+console.log(`${all.length} exerciții, ${CHAPTERS.length} capitole, ${EXAMS.length} subiecte`);
+if (errs.length) { console.log(errs.join('\n')); process.exit(1); } else console.log('OK');
