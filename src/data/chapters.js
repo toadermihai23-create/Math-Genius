@@ -90,6 +90,7 @@ export const CHAPTERS = [
       { id: 'impartire-rest', title: 'Probleme cu resturi (împărțirea cu rest)', desc: 'Numărul care dă resturi date la împărțirea cu doi împărțitori (Subiectul III.1).' },
       { id: 'cmmmc', title: 'C.m.m.d.c. și c.m.m.m.c.', desc: 'Determinarea divizorilor/multiplilor comuni.' },
       { id: 'puteri', title: 'Calcul cu puteri', desc: 'Reguli de calcul cu puteri.' },
+      { id: 'multimi-divizibilitate', title: 'Mulțimi și divizibilitate', desc: 'Operații cu mulțimi, cardinal, divizori, numere prime (manualele V–VI).' },
     ],
   },
   {
@@ -285,6 +286,7 @@ export const CHAPTERS = [
       { id: 'descompunere', title: 'Descompunere în factori', desc: 'Factor comun, formule, trinom.' },
       { id: 'expresie-ex', title: 'Expresia E(x) — aducere la forma simplă', desc: 'Subiectul III.2 a): „Arată că E(x) = …”.' },
       { id: 'expresie-aplicatie', title: 'Aplicații cu E(x)', desc: 'Subiectul III.2 b): produse, divizibilitate, ecuații cu E(x).' },
+      { id: 'formule-calcul', title: 'Formule de calcul prescurtat', desc: 'Pătratul binomului, diferența de pătrate, înmulțiri de paranteze (manual cls. a VIII-a).' },
     ],
   },
   {
@@ -340,6 +342,9 @@ export const CHAPTERS = [
       { id: 'ecuatie-grad1', title: 'Ecuații de gradul I', desc: 'Subiectul I.3.' },
       { id: 'probleme-ecuatii', title: 'Probleme rezolvate cu ecuații', desc: 'Subiectul III.1: copii, bani, obiecte.' },
       { id: 'ecuatii-rationale', title: 'Ecuații cu E(x)', desc: 'Ecuații în care apare o expresie algebrică.' },
+      { id: 'sisteme', title: 'Sisteme de ecuații', desc: 'Metoda reducerii și a substituției (manual cls. a VII-a).' },
+      { id: 'inecuatii', title: 'Inecuații', desc: 'Soluții ca intervale; inecuații cu modul (manual cls. a VIII-a).' },
+      { id: 'ecuatie-grad2', title: 'Ecuații de gradul al II-lea', desc: 'x² = a, descompunere în factori, Δ (manualele VII–VIII).' },
     ],
   },
   {
@@ -430,6 +435,7 @@ export const CHAPTERS = [
     types: [
       { id: 'diagrame', title: 'Citirea diagramelor', desc: 'Subiectul I.6 — adevărat/fals.' },
       { id: 'probabilitati', title: 'Probabilități', desc: 'Cazuri favorabile / cazuri posibile.' },
+      { id: 'statistica', title: 'Medie, mediană, frecvențe', desc: 'Indicatori statistici dintr-un tabel de frecvențe (manual cls. a VIII-a).' },
     ],
   },
 
@@ -588,6 +594,7 @@ export const CHAPTERS = [
     types: [
       { id: 'pitagora', title: 'Teorema lui Pitagora', desc: 'Lungimi în triunghiul dreptunghic.' },
       { id: 'trigonometrie', title: 'Sinus, cosinus, tangentă', desc: 'Determinarea unghiurilor și a lungimilor.' },
+      { id: 'relatii-metrice', title: 'Teorema înălțimii și a catetei', desc: 'Proiecții pe ipotenuză (manual cls. a VII-a).' },
     ],
   },
   {
@@ -684,6 +691,7 @@ export const CHAPTERS = [
     types: [
       { id: 'unghiuri-cerc', title: 'Unghiuri în cerc', desc: 'Subiectul II.5.' },
       { id: 'probleme-cerc', title: 'Probleme cu cercul', desc: 'Coarde, raze, arii de disc (Subiectul III.4).' },
+      { id: 'poligoane-regulate', title: 'Poligoane regulate', desc: 'Latură, apotemă, arie; triunghi, pătrat, hexagon înscrise (manual cls. a VII-a).' },
     ],
   },
   {

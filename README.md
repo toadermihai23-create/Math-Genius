@@ -50,6 +50,7 @@ proprietarul paginii intră ca **profesor** (fără PIN), iar elevii intră cu c
 - `src/data/chapters.js` — capitole, teorie, formule, exemple, tipuri de probleme
 - `src/data/exams.js` — subiectele de examen cu pași și barem
 - `src/data/practice.js` — exerciții suplimentare pentru tipurile care nu apar în subiecte
+- `src/data/manuals.js` — 118 exerciții din manualele digitale (cls. VI–VIII, paginile de evaluare/recapitulare), câte un set pentru fiecare capitol, cu sursa „Manual cls. … · Unitatea …”
 - `src/data/formulas.js` — formularul complet V–VIII
 - `src/data/geo-figs.js` — figurile de geometrie pentru Subiectul III, cu construcțiile pe pași
 - `src/logic.js` — punctare, progres, rezultate

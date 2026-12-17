@@ -3,6 +3,7 @@ import katex from 'katex';
 import { CHAPTERS } from '../src/data/chapters.js';
 import { EXAMS } from '../src/data/exams.js';
 import { PRACTICE } from '../src/data/practice.js';
+import { MANUAL } from '../src/data/manuals.js';
 import { FORMULARY } from '../src/data/formulas.js';
 
 const errs = [];
@@ -13,7 +14,7 @@ const tex = (s, where) => {
 };
 const texBlock = (s, where) => { try { katex.renderToString(s, { throwOnError: true }); } catch (e) { errs.push(`${where}: KaTeX ${e.message.slice(0, 80)}`); } };
 
-const all = [...EXAMS.flatMap((e) => e.items), ...PRACTICE];
+const all = [...EXAMS.flatMap((e) => e.items), ...PRACTICE, ...MANUAL];
 const ids = new Set();
 for (const ex of all) {
   if (ids.has(ex.id)) errs.push(`duplicat ${ex.id}`); ids.add(ex.id);
