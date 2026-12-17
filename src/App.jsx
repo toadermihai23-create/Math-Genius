@@ -165,6 +165,7 @@ const STUDENT_VIEWS = {
   typeList: St.TypeList,
   exercise: St.ExercisePage,
   theory: St.Theory,
+  formula: St.Formula,
   progress: St.ProgressPage,
 };
 const TEACHER_VIEWS = {

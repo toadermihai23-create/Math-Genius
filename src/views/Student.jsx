@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useStore, actions, planFor } from '../store.js';
 import { CHAPTERS, chapterById } from '../data/chapters.js';
 import { EXAMS } from '../data/exams.js';
+import { FORMULARY, formulaById, formulasFor, formulaCount } from '../data/formulas.js';
 import {
   chapterProgress,
   overallProgress,
@@ -424,7 +425,10 @@ export function Chapter({ nav, back, params }) {
           </div>
         </div>
       ) : (
-        <TheoryBody c={c} />
+        <>
+          <TheoryBody c={c} />
+          <FormularyLinks chapterId={c.id} nav={nav} />
+        </>
       )}
     </div>
   );
@@ -486,10 +490,11 @@ export function Theory({ nav }) {
   return (
     <div className="page">
       <TopBar title="Teorie & formule" />
-      <p className="dim">Formulele pe capitole, fiecare cu o rezolvare simplă care o aplică direct.</p>
+      <p className="dim">Formulele pe capitolele examenului, fiecare cu o rezolvare simplă care o aplică direct. Mai jos: formularul complet V–VIII.</p>
+      <h3 className="section">Pe capitolele examenului</h3>
       {['Algebră', 'Geometrie'].map((d) => (
         <div key={d}>
-          <h3 className="section">{d}</h3>
+          <div className="mono dim small" style={{ margin: "10px 0 6px" }}>{d.toUpperCase()}</div>
           {CHAPTERS.filter((c) => c.domain === d).map((c) => (
             <div key={c.id} className="list-item" onClick={() => nav('chapter', { id: c.id, tab: 'teorie' })}>
               <span className="num" style={{ background: c.color, color: '#111' }}>
@@ -504,6 +509,125 @@ export function Theory({ nav }) {
               <span>→</span>
             </div>
           ))}
+        </div>
+      ))}
+      <h3 className="section">Formular complet · clasele V–VIII</h3>
+      <p className="dim small">Toate formulele și noțiunile, pe capitolele culegerii „Formule și noțiuni generale V–VIII”.</p>
+      {['Algebră', 'Geometrie'].map((d) => (
+        <div key={d}>
+          <div className="mono dim small" style={{ margin: '10px 0 6px' }}>{d.toUpperCase()}</div>
+          {FORMULARY.filter((f) => f.domain === d).map((f) => (
+            <FormularyRow key={f.id} f={f} nav={nav} />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function FormularyRow({ f, nav }) {
+  const main = chapterById(f.related[0]);
+  return (
+    <div className="list-item" onClick={() => nav('formula', { id: f.id })}>
+      <span className="num" style={{ background: main?.color || '#7b6cf6', color: '#111', fontSize: 12 }}>
+        {f.nr}
+      </span>
+      <div className="grow">
+        <b>{f.title}</b>
+        <small className="dim">
+          {formulaCount(f)} formule · {(f.examples || []).length} exemple
+        </small>
+      </div>
+      <span>→</span>
+    </div>
+  );
+}
+
+function FormularyLinks({ chapterId, nav }) {
+  const list = formulasFor(chapterId);
+  if (!list.length) return null;
+  return (
+    <>
+      <h3 className="section">Din formularul complet</h3>
+      {list.map((f) => (
+        <FormularyRow key={f.id} f={f} nav={nav} />
+      ))}
+    </>
+  );
+}
+
+export function Formula({ nav, back, params }) {
+  const f = formulaById(params.id);
+  if (!f) return null;
+  return (
+    <div className="page">
+      <TopBar title={`${f.domain} · Cap. ${f.nr}`} onBack={back} />
+      <h2 style={{ margin: '4px 0 8px' }}>{f.title}</h2>
+      <div className="row" style={{ flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+        <span className="dim small">Se folosește la:</span>
+        {f.related.map((id) => {
+          const c = chapterById(id);
+          return (
+            <button
+              key={id}
+              className="chip"
+              style={{ background: c.color, color: '#111', border: 0, borderRadius: 99, padding: '3px 10px', fontSize: 12, cursor: 'pointer' }}
+              onClick={() => nav('chapter', { id, tab: 'tipuri' })}
+            >
+              {c.title}
+            </button>
+          );
+        })}
+      </div>
+      <SectionsBody sections={f.sections} examples={f.examples || []} />
+    </div>
+  );
+}
+
+function SectionsBody({ sections, examples }) {
+  const [open, setOpen] = useState(null);
+  return (
+    <div>
+      {sections.map((sec) => (
+        <div key={sec.title} className="card theory">
+          <h4>
+            <M>{sec.title}</M>
+          </h4>
+          {sec.items.map((it, k) => (
+            <div key={k} className="formula">
+              {it.f && <M block>{it.f}</M>}
+              {it.d && (
+                <small className={it.f ? 'dim' : ''}>
+                  <M>{it.d}</M>
+                </small>
+              )}
+            </div>
+          ))}
+        </div>
+      ))}
+      {examples.length > 0 && <h3 className="section">Rezolvări simple conform formulelor</h3>}
+      {examples.map((ex, k) => (
+        <div key={k} className="card example" onClick={() => setOpen(open === k ? null : k)}>
+          <div className="row between">
+            <span className="mono dim">{ex.title}</span>
+            <span>{open === k ? '−' : '+'}</span>
+          </div>
+          <div style={{ marginTop: 6 }}>
+            <M>{ex.problem}</M>
+          </div>
+          {open === k && (
+            <div className="ex-steps">
+              {ex.steps.map((st, j) => (
+                <div key={j} className="mini-step">
+                  <span className="num small">{j + 1}</span>
+                  <M>{st}</M>
+                </div>
+              ))}
+              <div className="answer">
+                Răspuns: <M>{ex.answer}</M>
+              </div>
+            </div>
+          )}
         </div>
       ))}
     </div>

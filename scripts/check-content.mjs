@@ -3,6 +3,7 @@ import katex from 'katex';
 import { CHAPTERS } from '../src/data/chapters.js';
 import { EXAMS } from '../src/data/exams.js';
 import { PRACTICE } from '../src/data/practice.js';
+import { FORMULARY } from '../src/data/formulas.js';
 
 const errs = [];
 const tex = (s, where) => {
@@ -44,5 +45,15 @@ for (const c of CHAPTERS) {
   c.examples.forEach((x) => { tex(x.problem, c.id); x.steps.forEach((s) => tex(s, c.id)); });
   c.types.forEach((t) => { if (!all.some((x) => x.chapter === c.id && x.type === t.id)) errs.push(`${c.id}/${t.id}: fără exerciții`); });
 }
+const fids = new Set();
+let nf = 0;
+for (const f of FORMULARY) {
+  if (fids.has(f.id)) errs.push(`formular duplicat ${f.id}`); fids.add(f.id);
+  f.related.forEach((r) => { if (!CHAPTERS.some((c) => c.id === r)) errs.push(`${f.id}: related ${r}`); });
+  f.sections.forEach((s) => { tex(s.title, f.id); s.items.forEach((it, i) => { nf++; if (it.f) texBlock(it.f, `${f.id} ${s.title} #${i}`); tex(it.d || '', `${f.id} ${s.title} #${i} d`); if (!it.f && !it.d) errs.push(`${f.id}: item gol`); }); });
+  (f.examples || []).forEach((x) => { tex(x.problem, f.id); x.steps.forEach((s) => tex(s, f.id)); tex(x.answer, f.id); });
+}
+for (const c of CHAPTERS) if (!FORMULARY.some((f) => f.related.includes(c.id))) errs.push(`${c.id}: fără capitol de formular`);
+console.log(`formular: ${FORMULARY.length} capitole, ${nf} formule/noțiuni, ${FORMULARY.reduce((a, f) => a + (f.examples || []).length, 0)} exemple`);
 console.log(`${all.length} exerciții, ${CHAPTERS.length} capitole, ${EXAMS.length} subiecte`);
 if (errs.length) { console.log(errs.join('\n')); process.exit(1); } else console.log('OK');
