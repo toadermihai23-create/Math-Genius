@@ -3,6 +3,7 @@ import { useStore, actions, planFor } from '../store.js';
 import { CHAPTERS, chapterById } from '../data/chapters.js';
 import { overallProgress, exerciseById, examResult } from '../logic.js';
 import { M, Ring, Progress, TopBar, Tag, Check, Figure } from '../components/ui.jsx';
+import { BaremPart } from '../components/Exercise.jsx';
 import { ExerciseHeader } from '../components/Exercise.jsx';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
@@ -335,6 +336,10 @@ function ApproveOne({ sub, name, onClose }) {
                 Rezultat: <b>{sub.work?.[p.label]?.answer || '—'}</b> · barem: <M>{p.answer}</M>
               </div>
             </div>
+            <details className="mywork">
+              <summary className="mono dim">REZOLVAREA COMPLETĂ (barem{ex.figure?.kind === 'geo' ? ' + figură pas cu pas' : ''})</summary>
+              <BaremPart ex={ex} part={p} />
+            </details>
             <div className="mono dim">BAREM — bifează pașii realizați</div>
             {p.steps.map((st, k) => (
               <label key={k} className={`barem-row ${pts[p.label][k] ? 'on' : ''}`}>

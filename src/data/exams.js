@@ -11,6 +11,8 @@
 //                      Punctaj complet (5p) doar dacă TOȚI pașii și răspunsul final sunt corecți.
 // Problemă Subiect III:
 //   parts[]          – a), b); fiecare cu steps[] punctați ca în barem (1p/pas)
+import { GEO_FIGS } from './geo-figs.js';
+
 const t = String.raw;
 
 const MC = (o) => ({ points: 5, kind: 'mc', ...o });
@@ -741,8 +743,11 @@ const en2026 = [
   }),
 ];
 
+// Figurile de geometrie (Subiectul III.4–6), cu construcțiile pe pașii barem-ului.
+const withFigs = (items) => items.map((it) => (GEO_FIGS[it.id] ? { ...it, figure: { kind: 'geo', ...GEO_FIGS[it.id] } } : it));
+
 export const EXAMS = [
-  { id: 'model2027', title: 'Model EN 2027', subtitle: 'Varianta model publicată de CNCE · cu barem oficial', items: model2027 },
-  { id: 'sim2026', title: 'Simulare 28 aprilie 2026', subtitle: 'Simularea națională II', items: sim2026 },
-  { id: 'en2026', title: 'Evaluare Națională 24 iunie 2026', subtitle: 'Varianta 1 · sesiunea iunie', items: en2026 },
+  { id: 'model2027', title: 'Model EN 2027', subtitle: 'Varianta model publicată de CNCE · cu barem oficial', items: withFigs(model2027) },
+  { id: 'sim2026', title: 'Simulare 28 aprilie 2026', subtitle: 'Simularea națională II', items: withFigs(sim2026) },
+  { id: 'en2026', title: 'Evaluare Națională 24 iunie 2026', subtitle: 'Varianta 1 · sesiunea iunie', items: withFigs(en2026) },
 ];

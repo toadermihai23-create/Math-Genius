@@ -45,6 +45,21 @@ for (const c of CHAPTERS) {
   c.examples.forEach((x) => { tex(x.problem, c.id); x.steps.forEach((s) => tex(s, c.id)); });
   c.types.forEach((t) => { if (!all.some((x) => x.chapter === c.id && x.type === t.id)) errs.push(`${c.id}/${t.id}: fără exerciții`); });
 }
+// figuri de geometrie: puncte existente, câte o listă de construcții pentru fiecare pas
+for (const ex of all) {
+  const g = ex.figure?.kind === 'geo' ? ex.figure : null;
+  if (!g) continue;
+  const chk = (sh, w) => sh.forEach((x) => {
+    const names = x[0] === 'lbl' ? x.slice(1, 3) : x[0] === 'txt' ? [x[1]] : x[0] === 'c' ? [x[1]] : x.slice(1);
+    names.forEach((n) => { if (!(n in g.P)) errs.push(`${ex.id} ${w}: punct ${n}`); });
+  });
+  chk(g.base, 'base');
+  ex.parts.forEach((p) => {
+    const st = g.steps?.[p.label] || [];
+    if (st.length !== p.steps.length) errs.push(`${ex.id} ${p.label}: ${st.length} figuri pentru ${p.steps.length} pași`);
+    st.forEach((sh, k) => chk(sh, `${p.label}${k + 1}`));
+  });
+}
 const fids = new Set();
 let nf = 0;
 for (const f of FORMULARY) {

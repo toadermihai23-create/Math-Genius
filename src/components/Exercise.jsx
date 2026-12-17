@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { M, Figure, Tag } from './ui.jsx';
+import { M, Figure, Tag, GeoFig } from './ui.jsx';
 import { actions, useStore, planFor } from '../store.js';
 import { scoreMC, stepOrder, lastSub } from '../logic.js';
 import { chapterById } from '../data/chapters.js';
@@ -302,42 +302,86 @@ function ReviewMC({ ex, sub }) {
 function ReviewOpen({ ex, sub }) {
   return (
     <div>
-      {ex.parts.map((p) => {
-        const pts = sub.stepPoints?.[p.label] || [];
-        const got = pts.reduce((a, b) => a + (b ? 1 : 0), 0);
-        return (
-          <div key={p.label} className="part">
-            <div className="part-head">
-              <b>
-                {p.label})
-              </b>{' '}
-              <span className="dim">
-                {got}/{p.points}p
-              </span>
+      <div className="mono dim small" style={{ margin: '6px 0 2px' }}>
+        REZOLVARE PE BAREM · apasă pe un pas{ex.figure?.kind === 'geo' ? ' ca să vezi construcția pe figură' : ''}
+      </div>
+      {ex.parts.map((p) => (
+        <div key={p.label}>
+          {sub.work?.[p.label]?.text && (
+            <div className="mywork">
+              <div className="mono dim">REZOLVAREA TA · {p.label})</div>
+              <pre>{sub.work[p.label].text}</pre>
+              {sub.work[p.label].answer && <div>Rezultat: {sub.work[p.label].answer}</div>}
             </div>
-            {sub.work?.[p.label]?.text && (
-              <div className="mywork">
-                <div className="mono dim">REZOLVAREA TA</div>
-                <pre>{sub.work[p.label].text}</pre>
-                {sub.work[p.label].answer && <div>Rezultat: {sub.work[p.label].answer}</div>}
+          )}
+          <BaremPart ex={ex} part={p} pts={sub.stepPoints?.[p.label] || []} graded />
+        </div>
+      ))}
+      <div className="hint">Se punctează orice altă modalitate de rezolvare corectă a problemei.</div>
+    </div>
+  );
+}
+
+// ───────── Rezolvarea pe structura barem-ului (Subiectul III) ─────────
+// Fiecare subpunct: enunț + punctaj; fiecare pas: ce se scrie, de ce, câte puncte.
+// La geometrie, figura se construiește pas cu pas: pasul activ e evidențiat.
+export function BaremPart({ ex, part, pts = [], graded = false }) {
+  const n = part.steps.length;
+  const [active, setActive] = useState(n - 1);
+  const geo = ex.figure?.kind === 'geo' ? ex.figure : null;
+  const layers = [];
+  if (geo) {
+    // construcțiile din subpunctele anterioare rămân desenate
+    for (const q of ex.parts) {
+      if (q.label === part.label) break;
+      (geo.steps?.[q.label] || []).forEach((shapes) => layers.push({ shapes, state: 'done' }));
+    }
+    (geo.steps?.[part.label] || []).forEach((shapes, k) => {
+      if (k < active) layers.push({ shapes, state: 'done' });
+      else if (k === active) layers.push({ shapes, state: 'active' });
+    });
+  }
+  const got = pts.reduce((a, b, k) => a + (b ? part.steps[k].points : 0), 0);
+  return (
+    <div className="barem">
+      <div className="barem-head">
+        <span>
+          <b>{part.label})</b> <M>{part.statement}</M>
+        </span>
+        <b className="mono">{graded ? `${got}/${part.points}p` : `${part.points}p`}</b>
+      </div>
+      {geo && (
+        <div className="barem-fig">
+          <GeoFig geo={geo} layers={layers} />
+          <div className="barem-nav">
+            <button disabled={active === 0} onClick={() => setActive(active - 1)}>‹</button>
+            <span className="small dim">
+              Figura la pasul <b style={{ color: '#ff5a36' }}>{active + 1}</b> din {n}
+            </span>
+            <button disabled={active === n - 1} onClick={() => setActive(active + 1)}>›</button>
+          </div>
+        </div>
+      )}
+      {part.steps.map((st, k) => (
+        <div key={k} className={`bstep ${k === active ? 'on' : ''}`} onClick={() => setActive(k)}>
+          <span className="bn">{k + 1}</span>
+          <div>
+            <M>{st.text}</M>
+            {st.why && (
+              <div className="bwhy">
+                <M>{st.why}</M>
               </div>
             )}
-            {p.steps.map((st, k) => (
-              <div key={k} className={`step review ${pts[k] ? 'good' : 'bad'}`}>
-                <div className="step-n">
-                  Pas barem · {st.points}p {pts[k] ? '✓ acordat' : '✗ neacordat'}
-                </div>
-                <M>{st.text}</M>
-                {st.why && (
-                  <div className="why">
-                    <M>{st.why}</M>
-                  </div>
-                )}
-              </div>
-            ))}
           </div>
-        );
-      })}
+          <span className={`bp ${graded ? (pts[k] ? 'ok' : 'no') : ''}`}>
+            {graded ? (pts[k] ? '✓ ' : '✗ ') : ''}
+            {st.points}p
+          </span>
+        </div>
+      ))}
+      <div className="barem-ans">
+        Rezultat: <M>{part.answer}</M>
+      </div>
     </div>
   );
 }

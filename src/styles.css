@@ -241,3 +241,34 @@ pre { white-space: pre-wrap; font-family: inherit; margin: 6px 0; }
 .tabbar button.on { background: #fff; color: #111; }
 
 .katex { font-size: 1.05em; }
+
+/* figuri de geometrie (fond alb, ca pe foaia de examen) */
+.fig.geo { max-height: 320px; }
+.geo-base { stroke: #1d1d24; stroke-width: 1.5; stroke-linejoin: round; }
+.geo-done { stroke: #6a5ae0; stroke-width: 1.7; stroke-linejoin: round; }
+.geo-act { stroke: #ff5a36; stroke-width: 2.6; stroke-linejoin: round; }
+.geo-dash { stroke-dasharray: 5 4; }
+.geo-base-fill { fill: rgba(123,108,246,.08); }
+.geo-done-fill { fill: rgba(123,108,246,.10); }
+.geo-act-fill { fill: rgba(255,90,54,.16); }
+.geo-pt { fill: #1d1d24; }
+.geo-name { fill: #1d1d24; font: 600 12px Poppins, sans-serif; }
+.geo-len { fill: #55546a; font: 500 11px 'JetBrains Mono', monospace; }
+.geo-len.act { fill: #e0401f; font-weight: 700; }
+/* rezolvare tip barem */
+.barem { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; margin: 10px 0 16px; }
+.barem-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 10px 12px; background: rgba(123,108,246,.14); }
+.barem-fig { padding: 8px 8px 0; border-bottom: 1px solid var(--line); }
+.barem-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 4px 8px; }
+.barem-nav button { background: #2a2a38; color: #fff; border: 0; border-radius: 99px; width: 32px; height: 32px; font-size: 16px; cursor: pointer; }
+.barem-nav button:disabled { opacity: .35; }
+.bstep { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--line); cursor: pointer; }
+.bstep:first-of-type { border-top: 0; }
+.bstep.on { background: rgba(255,90,54,.08); }
+.bstep .bn { width: 24px; height: 24px; border-radius: 99px; background: #2a2a38; display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+.bstep.on .bn { background: #ff5a36; color: #fff; }
+.bstep .bp { font-family: 'JetBrains Mono', monospace; font-weight: 700; white-space: nowrap; }
+.bstep .bp.ok { color: var(--lime); }
+.bstep .bp.no { color: #ff7a7a; }
+.bstep .bwhy { color: #a9a6c8; font-size: 13px; margin-top: 4px; }
+.barem-ans { padding: 10px 12px; border-top: 1px solid var(--line); font-weight: 600; }

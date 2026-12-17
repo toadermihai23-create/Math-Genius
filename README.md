@@ -11,7 +11,11 @@ npm run build    # build de producție în dist/
 npm run check    # verifică datele (capitole, barem, formule KaTeX)
 ```
 
-Profesor: PIN implicit `1234` (se schimbă din panoul profesorului).
+Local (`npm run dev`): profesor cu PIN implicit `1234` (se schimbă din panoul profesorului).
+
+Pe pagina găzduită pe claude.ai, datele se sincronizează prin baza de date a paginii:
+proprietarul paginii intră ca **profesor** (fără PIN), iar elevii intră cu contul lor claude.ai
+(trebuie invitați din Share ca *Contributor*, ca să poată trimite rezolvări).
 
 ## Cele 3 moduri de învățare
 
@@ -19,13 +23,18 @@ Profesor: PIN implicit `1234` (se schimbă din panoul profesorului).
    Subiectul I (6×5p), II (6×5p), III (6 probleme × (2p+3p)), 10p din oficiu, cronometru 2h, notă = total/10.
 2. **Pe capitole** — 13 capitole, fiecare cu tipuri de probleme; fiecare tip are o bifă
    (parcurs / punctaj maxim / la profesor) și progres procentual (% parcurs și % corect).
-3. **Teorie & formule** — formulele pe capitole + rezolvări simple care aplică direct formula.
+3. **Teorie & formule** — formulele pe capitolele examenului + rezolvări simple care aplică direct formula,
+   plus **formularul complet V–VIII** (22 de capitole: Algebră I–X, Geometrie I–XII, ~355 de formule și noțiuni,
+   cu exemple rezolvate), legat de capitolele examenului în care se folosește.
 
 ## Rezolvare pe pași
 
 - **Subiectele I și II (grilă):** fiecare pas are **două variante** (una corectă). Elevul alege la fiecare pas,
   apoi răspunsul final. **5p doar dacă drumul ales este corect până la capăt** (altfel 0p, ca în barem).
 - **Subiectul III:** elevul scrie rezolvarea pentru a) și b); profesorul bifează pașii din barem (1p/pas).
+  Rezolvarea se afișează pe structura barem-ului (subpunct → pași → puncte). La geometrie (III.4–6)
+  fiecare pas are **figura lui**: construcțiile pasului (înălțimi, unghiuri drepte, triunghiuri asemenea)
+  sunt evidențiate, iar figura se construiește pas cu pas.
 - **Răspunsurile (rezolvarea pe pași + punctajul) apar doar după aprobarea profesorului.**
   Profesorul poate activa „Mod antrenament” pentru feedback imediat la grile.
 
@@ -41,10 +50,9 @@ Profesor: PIN implicit `1234` (se schimbă din panoul profesorului).
 - `src/data/chapters.js` — capitole, teorie, formule, exemple, tipuri de probleme
 - `src/data/exams.js` — subiectele de examen cu pași și barem
 - `src/data/practice.js` — exerciții suplimentare pentru tipurile care nu apar în subiecte
+- `src/data/formulas.js` — formularul complet V–VIII
+- `src/data/geo-figs.js` — figurile de geometrie pentru Subiectul III, cu construcțiile pe pași
 - `src/logic.js` — punctare, progres, rezultate
-- `src/store.js` — stare (momentan `localStorage`, un singur dispozitiv)
+- `src/store.js` — stare: baza de date a paginii claude.ai (sincronizare elev–profesor) sau `localStorage` local
 
 Pentru a adăuga un subiect nou, adaugă un obiect în `EXAMS` (vezi formatul din `exams.js`) și rulează `npm run check`.
-
-> Limitare actuală: datele sunt salvate local în browser, deci elevul și profesorul trebuie să folosească
-> același dispozitiv. Pentru uz real, `store.js` trebuie conectat la un backend (ex. Supabase / Firebase).
