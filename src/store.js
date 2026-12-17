@@ -25,7 +25,9 @@ try {
 
 const listeners = new Set();
 const emit = () => {
-  localStorage.setItem(KEY, JSON.stringify(state));
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+  } catch {}
   listeners.forEach((l) => l());
 };
 

@@ -208,6 +208,7 @@ export function ExamRun({ nav, back, params }) {
   const { s, me, subs } = useMe();
   const attempt = s.examAttempts.find((a) => a.id === params.attemptId);
   const [cur, setCur] = useState(params.item ?? null);
+  const [sure, setSure] = useState(false);
   if (!attempt) return null;
   const exam = EXAMS.find((e) => e.id === attempt.examId);
   const attSubs = subs.filter((x) => x.attemptId === attempt.id);
@@ -262,12 +263,12 @@ export function ExamRun({ nav, back, params }) {
           className="btn primary block"
           style={{ marginTop: 20 }}
           onClick={() => {
-            if (done < exam.items.length && !confirm('Mai ai itemi nerezolvați. Predai lucrarea?')) return;
+            if (done < exam.items.length && !sure) return setSure(true);
             actions.finishExam(attempt.id);
             nav('examResult', { attemptId: attempt.id }, true);
           }}
         >
-          Predă lucrarea
+          {sure ? 'Mai ai itemi nerezolvați — apasă din nou ca să predai' : 'Predă lucrarea'}
         </button>
       ) : (
         <button className="btn ghost block" style={{ marginTop: 20 }} onClick={() => nav('examResult', { attemptId: attempt.id }, true)}>

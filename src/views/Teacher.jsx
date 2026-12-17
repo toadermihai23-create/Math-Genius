@@ -160,6 +160,7 @@ export function StudentDetail({ nav, back, params }) {
   if (!st) return null;
   const subs = s.submissions.filter((x) => x.studentId === st.id);
   const ov = overallProgress(subs);
+  const [sure, setSure] = useState(false);
   const attempts = s.examAttempts.filter((a) => a.studentId === st.id && a.finishedAt);
   return (
     <div className="page">
@@ -217,13 +218,14 @@ export function StudentDetail({ nav, back, params }) {
         className="btn danger block"
         style={{ marginTop: 24 }}
         onClick={() => {
-          if (confirm(`Ștergi elevul ${st.name} și toate rezolvările lui?`)) {
+          if (!sure) return setSure(true);
+          {
             actions.removeStudent(st.id);
             back();
           }
         }}
       >
-        Șterge elevul
+        {sure ? `Confirmă: șterge ${st.name} și toate rezolvările` : 'Șterge elevul'}
       </button>
     </div>
   );
