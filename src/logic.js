@@ -3,12 +3,14 @@ import { CHAPTERS } from './data/chapters.js';
 import { EXAMS } from './data/exams.js';
 import { PRACTICE } from './data/practice.js';
 import { MANUAL } from './data/manuals.js';
+import { MANUAL_III } from './data/manual-sub3.js';
 
 // Toate exercițiile, cu sursa atașată
 export const ALL_EXERCISES = [
   ...EXAMS.flatMap((e) => e.items.map((it) => ({ ...it, source: it.source || e.title, examId: e.id }))),
   ...PRACTICE,
   ...MANUAL,
+  ...MANUAL_III,
 ];
 export const exerciseById = (id) => ALL_EXERCISES.find((x) => x.id === id);
 export const exercisesFor = (chapterId, typeId) =>

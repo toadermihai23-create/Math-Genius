@@ -52,6 +52,7 @@ proprietarul paginii intră ca **profesor** (fără PIN), iar elevii intră cu c
 - `src/data/practice.js` — exerciții suplimentare pentru tipurile care nu apar în subiecte
 - `src/data/manuals.js` — 118 exerciții din manualele digitale (cls. VI–VIII, paginile de evaluare/recapitulare), câte un set pentru fiecare capitol, cu sursa „Manual cls. … · Unitatea …”
 - `src/data/formulas.js` — formularul complet V–VIII
+- `src/data/manual-sub3.js` — 10 probleme de tip Subiectul III după manuale (procente, reale, date, unghiuri, relații metrice, sisteme, triunghi isoscel, hexagon, con, funcții), cu pași, variante și figuri
 - `src/data/sub3-alts.js` — cele 3 variante greșite (cu explicație) pentru fiecare pas al problemelor de Subiectul III
 - `src/data/geo-figs.js` — figurile de geometrie pentru Subiectul III, cu construcțiile pe pași
 - `src/logic.js` — punctare, progres, rezultate
