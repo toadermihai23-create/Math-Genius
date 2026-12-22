@@ -9,6 +9,7 @@
 //   u/{elevId}/subs/{subId}    rezolvarea trimisă                         (scrie elevul)
 //   reviews/{subId}            aprobarea + punctajul                      (scrie profesorul)
 //   plans/{elevId}             capitolele stabilite de profesor           (scrie profesorul)
+//   u/{elevId}/quiz/{id}       o încercare la un chestionar                (scrie elevul)
 import { useSyncExternalStore } from 'react';
 
 const KEY = 'mathpp-state-v1';
@@ -21,6 +22,7 @@ const initial = () => ({
   plans: {}, // studentId -> { next: [chapterId], lockOthers, immediateFeedback }
   submissions: [],
   examAttempts: [],
+  quizAttempts: [],
   activity: {}, // studentId -> ['YYYY-MM-DD']
 });
 
@@ -31,7 +33,7 @@ try {
   state = initial();
 }
 // Mod de lucru (nu se salvează): 'loading' | 'cloud' | 'local'
-state.cloud = { mode: window.claude?.use ? 'loading' : 'local', me: null, isOwner: false, canWrite: true, loaded: false, error: null };
+state.cloud = { mode: window.claude?.use ? 'loading' : 'local', me: null, isOwner: false, canWrite: true, loaded: false, error: null, pending: 0, syncedAt: null, cached: false };
 
 const listeners = new Set();
 const emit = () => {
@@ -63,9 +65,27 @@ const isCloud = () => state.cloud.mode === 'cloud';
 const setCloud = (patch) => setState((s) => ({ cloud: { ...s.cloud, ...patch } }));
 
 // ───────────────────────── sincronizare cloud ─────────────────────────
+// Rapid: la deschidere se afișează imediat ultima copie a datelor (cache pe dispozitiv),
+// apoi ascultătorii live o actualizează. Scrierile apar instant pe ecran și se trimit
+// în fundal, în ordine; indicatorul „se salvează / sincronizat” arată starea.
 let db = null;
-const raw = { users: {}, subs: {}, reviews: {} }; // users: id->doc, subs: id->{subId->doc}
+let dbResolve;
+const dbReady = new Promise((r) => (dbResolve = r));
+const raw = { users: {}, subs: {}, reviews: {}, quiz: {} }; // users: id->doc, subs/quiz: id->{docId->doc}
 const subUnsubs = {};
+const CACHE = 'mathpp-cloud-cache-v2';
+
+let cacheTimer = null;
+const saveCache = () => {
+  clearTimeout(cacheTimer);
+  cacheTimer = setTimeout(() => {
+    const c = state.cloud;
+    if (c.mode !== 'cloud' || !c.me) return;
+    try {
+      localStorage.setItem(CACHE, JSON.stringify({ me: c.me, isOwner: c.isOwner, canWrite: c.canWrite, raw, plans: state.plans, at: Date.now() }));
+    } catch {}
+  }, 700);
+};
 
 function rebuild() {
   const students = Object.entries(raw.users)
@@ -79,48 +99,101 @@ function rebuild() {
       const r = raw.reviews[x.id];
       return r ? { ...x, status: 'approved', auto: false, ...r } : x;
     });
-  setState(() => ({ students, examAttempts, activity, submissions }));
+  const quizAttempts = Object.entries(raw.quiz).flatMap(([sid, m]) => Object.values(m).map((q) => ({ ...q, studentId: sid })));
+  setState(() => ({ students, examAttempts, activity, submissions, quizAttempts }));
+  saveCache();
 }
 
 const fail = (e) => setCloud({ error: e?.code || 'unavailable' });
 
+// Coada de scrieri: fiecare operație așteaptă baza de date și se numără în „pending”
+let pending = 0;
+const op = (fn) => {
+  pending++;
+  setCloud({ pending });
+  return dbReady
+    .then((d) => fn(d))
+    .then(() => setCloud({ error: null }))
+    .catch(fail)
+    .finally(() => {
+      pending--;
+      setCloud({ pending, syncedAt: Date.now() });
+    });
+};
+const put = (path, data) => op((d) => d.doc(path).set(data));
+const upd = (path, data) => op((d) => d.doc(path).update(data));
+const del = (path) => op((d) => d.doc(path).delete());
+
 function watchSubs(studentId) {
   if (subUnsubs[studentId]) return;
-  subUnsubs[studentId] = db.collection(`u/${studentId}/subs`).onSnapshot((snap) => {
+  const a = db.collection(`u/${studentId}/subs`).onSnapshot((snap) => {
     raw.subs[studentId] = Object.fromEntries(snap.docs.map((d) => [d.id, { ...d.data(), id: d.id }]));
     rebuild();
   }, fail);
+  const b = db.collection(`u/${studentId}/quiz`).onSnapshot((snap) => {
+    raw.quiz[studentId] = Object.fromEntries(snap.docs.map((d) => [d.id, { ...d.data(), id: d.id }]));
+    rebuild();
+  }, fail);
+  subUnsubs[studentId] = () => (a?.(), b?.());
+}
+
+// Pornire instantă din cache (dacă pagina rulează pe claude.ai și a mai fost deschisă)
+if (window.claude?.use) {
+  try {
+    const c = JSON.parse(localStorage.getItem(CACHE) || 'null');
+    if (c?.me && c.raw) {
+      Object.assign(raw, { users: {}, subs: {}, reviews: {}, quiz: {} }, c.raw);
+      state = { ...state, plans: c.plans || {} };
+      state.cloud = { ...state.cloud, mode: 'cloud', me: c.me, isOwner: !!c.isOwner, canWrite: c.canWrite !== false, loaded: true, cached: true };
+      rebuild();
+    }
+  } catch {}
+}
+
+// Baza de date nu e disponibilă: lucrăm doar pe acest dispozitiv (fără datele din cache-ul cloud)
+function toLocal(error = null) {
+  const wasCached = state.cloud.cached;
+  if (wasCached) state = { ...initial(), session: { role: null, studentId: null }, cloud: state.cloud };
+  setCloud({ mode: 'local', cached: false, error });
 }
 
 async function initCloud() {
   if (!window.claude?.use) return;
   const timer = setTimeout(() => {
-    if (state.cloud.mode === 'loading') setCloud({ mode: 'local', error: 'timeout' });
+    if (state.cloud.mode === 'loading') toLocal('timeout');
   }, 15000);
   try {
     const [d, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
     clearTimeout(timer);
-    if (!d || !user) return setCloud({ mode: 'local' });
+    if (!d || !user) return toLocal();
     db = d;
     const [me, isOwner, canWrite] = await Promise.all([user.id(), user.isOwner(), user.can('data.write')]);
-    if (!me) return setCloud({ mode: 'local' });
-    // Sesiunea salvată în modul local nu se aplică aici
+    if (!me) return toLocal();
     const sess = state.session;
     const keep = sess.role === 'teacher' ? isOwner : sess.role === 'student' && sess.studentId === me;
-    state = { ...state, students: [], submissions: [], examAttempts: [], activity: {}, plans: {}, session: keep ? sess : { role: null, studentId: null } };
-    setCloud({ mode: 'cloud', me, isOwner, canWrite: canWrite !== false });
+    if (state.cloud.me !== me) {
+      // alt cont decât cel din cache: pornim de la zero
+      Object.assign(raw, { users: {}, subs: {}, reviews: {}, quiz: {} });
+      state = { ...state, students: [], submissions: [], examAttempts: [], quizAttempts: [], activity: {}, plans: {} };
+    }
+    state = { ...state, session: keep ? sess : { role: null, studentId: null } };
+    setCloud({ mode: 'cloud', me, isOwner, canWrite: canWrite !== false, loaded: state.cloud.cached && state.cloud.me === me });
+    dbResolve(db);
 
     db.collection('plans').onSnapshot((snap) => {
       setState(() => ({ plans: Object.fromEntries(snap.docs.map((x) => [x.id, x.data()])) }));
+      saveCache();
     }, fail);
     db.collection('reviews').onSnapshot((snap) => {
       raw.reviews = Object.fromEntries(snap.docs.map((x) => [x.id, x.data()]));
       rebuild();
     }, fail);
 
-    const loaded = (snap) => !snap.metadata.fromCache && !state.cloud.loaded && setCloud({ loaded: true });
+    const loaded = (snap) => {
+      if (snap.metadata.fromCache) return;
+      if (!state.cloud.loaded || state.cloud.cached) setCloud({ loaded: true, cached: false, syncedAt: Date.now() });
+    };
     if (isOwner) {
-      // profesorul vede toți elevii
       db.collection('u').onSnapshot((snap) => {
         raw.users = Object.fromEntries(snap.docs.map((x) => [x.id, x.data()]));
         snap.docs.forEach((x) => watchSubs(x.id));
@@ -137,17 +210,15 @@ async function initCloud() {
     }
   } catch (e) {
     clearTimeout(timer);
-    setCloud({ mode: 'local', error: e?.code || 'unavailable' });
+    toLocal(e?.code || 'unavailable');
   }
 }
 initCloud();
 
-// Scrie în cloud, cu actualizare imediată pe ecran
-const write = (p) => p.catch((e) => fail(e));
 const patchUser = (id, patch) => {
   raw.users[id] = { ...(raw.users[id] || {}), ...patch };
   rebuild();
-  return write(db.doc(`u/${id}`).update(patch));
+  return upd(`u/${id}`, patch);
 };
 
 // ───────────────────────── acțiuni ─────────────────────────
@@ -164,7 +235,7 @@ export const actions = {
       const doc = { name: name.trim(), createdAt: Date.now(), days: [], attempts: [] };
       raw.users[id] = doc;
       rebuild();
-      write(db.doc(`u/${id}`).set(doc));
+      put(`u/${id}`, doc);
       return { id, ...doc };
     }
     const st = { id: uid(), name: name.trim(), createdAt: Date.now() };
@@ -174,21 +245,24 @@ export const actions = {
   removeStudent(id) {
     if (isCloud()) {
       Object.keys(raw.subs[id] || {}).forEach((sid) => {
-        write(db.doc(`u/${id}/subs/${sid}`).delete());
-        if (raw.reviews[sid]) write(db.doc(`reviews/${sid}`).delete());
+        del(`u/${id}/subs/${sid}`);
+        if (raw.reviews[sid]) del(`reviews/${sid}`);
       });
       subUnsubs[id]?.();
       delete subUnsubs[id];
       delete raw.users[id];
       delete raw.subs[id];
       rebuild();
-      write(db.doc(`u/${id}`).delete());
+      Object.keys(raw.quiz[id] || {}).forEach((q) => del(`u/${id}/quiz/${q}`));
+      delete raw.quiz[id];
+      del(`u/${id}`);
       return;
     }
     setState((s) => ({
       students: s.students.filter((x) => x.id !== id),
       submissions: s.submissions.filter((x) => x.studentId !== id),
       examAttempts: s.examAttempts.filter((x) => x.studentId !== id),
+      quizAttempts: s.quizAttempts.filter((x) => x.studentId !== id),
     }));
   },
   setPin(pin) {
@@ -197,7 +271,7 @@ export const actions = {
   setPlan(studentId, patch) {
     const plan = { ...planFor(state, studentId), ...patch };
     setState((s) => ({ plans: { ...s.plans, [studentId]: plan } }));
-    if (isCloud()) write(db.doc(`plans/${studentId}`).set(plan));
+    if (isCloud()) put(`plans/${studentId}`, plan);
   },
   setPlanAll(patch) {
     state.students.forEach((st) => actions.setPlan(st.id, patch));
@@ -215,7 +289,7 @@ export const actions = {
       const clean = JSON.parse(JSON.stringify(full));
       raw.subs[sub.studentId] = { ...(raw.subs[sub.studentId] || {}), [full.id]: clean };
       rebuild();
-      write(db.doc(`u/${sub.studentId}/subs/${full.id}`).set(clean));
+      put(`u/${sub.studentId}/subs/${full.id}`, clean);
       if (newDays) patchUser(sub.studentId, { days: newDays });
       return full;
     }
@@ -237,10 +311,29 @@ export const actions = {
     if (isCloud()) {
       raw.reviews[id] = review;
       rebuild();
-      write(db.doc(`reviews/${id}`).set(review));
+      put(`reviews/${id}`, review);
       return;
     }
     setState((s) => ({ submissions: s.submissions.map((y) => (y.id === id ? { ...y, status: 'approved', ...review } : y)) }));
+  },
+  // Chestionar terminat (probleme tip școală auto sau formule) — un document per încercare
+  saveQuiz(studentId, q) {
+    const full = { id: uid(), at: Date.now(), ...q };
+    const days = state.activity[studentId] || [];
+    const newDays = days.includes(today()) ? null : [...days, today()];
+    if (isCloud()) {
+      const clean = JSON.parse(JSON.stringify(full));
+      raw.quiz[studentId] = { ...(raw.quiz[studentId] || {}), [full.id]: clean };
+      rebuild();
+      put(`u/${studentId}/quiz/${full.id}`, clean);
+      if (newDays) patchUser(studentId, { days: newDays });
+      return full;
+    }
+    setState((s) => ({
+      quizAttempts: [...s.quizAttempts, { ...full, studentId }],
+      activity: newDays ? { ...s.activity, [studentId]: newDays } : s.activity,
+    }));
+    return full;
   },
   startExam(studentId, examId) {
     const a = { id: uid(), studentId, examId, startedAt: Date.now(), finishedAt: null };

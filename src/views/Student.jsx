@@ -15,6 +15,10 @@ import {
 } from '../logic.js';
 import { M, Ring, Progress, TopBar, Tag, Check } from '../components/ui.jsx';
 import Exercise from '../components/Exercise.jsx';
+import { InstallCard, SyncBadge } from '../components/Install.jsx';
+import { mistakesOf, memStats, QuizHistory } from './Learn.jsx';
+import { GRADES, SUBJECTS, LEVELS, gradeOf, levelOf } from '../data/taxonomy.js';
+import { buildFormulaQuiz, chapterQuizSize } from '../data/quizzes.js';
 
 const useMe = () => {
   const s = useStore();
@@ -33,6 +37,9 @@ export function Home({ nav }) {
   const pending = subs.filter((x) => x.status === 'pending').length;
   const nextChapters = plan.next.map(chapterById).filter(Boolean);
   const current = nextChapters.find((c) => chapterProgress(subs, c).coverage < 100) || nextChapters[0];
+  const quizzes = (s.quizAttempts || []).filter((q) => q.studentId === me.id);
+  const mk = mistakesOf(subs, quizzes);
+  const mistakes = mk.exWrong.length + mk.qWrong.length;
 
   return (
     <div className="page">
@@ -40,8 +47,14 @@ export function Home({ nav }) {
         <div>
           <div className="dim">Salut,</div>
           <h1>{me.name}</h1>
+          <SyncBadge />
         </div>
-        <Ring value={ov.coverage} size={62} label={`${ov.coverage}%`} sub="parcurs" />
+        <div className="row gap8">
+          <Ring value={ov.coverage} size={62} label={`${ov.coverage}%`} sub="parcurs" />
+          <button className="icon-btn" onClick={() => actions.logout()} title="Schimbă utilizatorul">
+            ⎋
+          </button>
+        </div>
       </div>
 
       {current ? (
@@ -77,7 +90,34 @@ export function Home({ nav }) {
           <b>Teorie & formule</b>
           <small>Rezolvări simple pe formule</small>
         </button>
+        <button className="mode" style={{ background: '#4FC3F7' }} onClick={() => nav('quizzes')}>
+          <span className="mode-ic">✎</span>
+          <b>Chestionare</b>
+          <small>26 întrebări · admis 22 · formule 90%</small>
+        </button>
+        <button className="mode" style={{ background: '#FFD54F' }} onClick={() => nav('practice')}>
+          <span className="mode-ic">⚲</span>
+          <b>Exersează cu filtre</b>
+          <small>Clasă · subiect · nivel · teorie</small>
+        </button>
+        <button className="mode" style={{ background: '#F06292' }} onClick={() => nav('memorize')}>
+          <span className="mode-ic">❏</span>
+          <b>Memorare</b>
+          <small>Cartonașe cu toate formulele</small>
+        </button>
       </div>
+
+      {mistakes > 0 && (
+        <div className="list-item" onClick={() => nav('mistakes')}>
+          <span className="num" style={{ background: 'var(--red, #FF6B8B)', color: '#111' }}>!</span>
+          <div className="grow">
+            <b>Greșelile mele</b>
+            <small className="dim">{mistakes} de reluat · vezi pasul greșit și rezolvarea corectă</small>
+          </div>
+          <span>→</span>
+        </div>
+      )}
+      <InstallCard />
 
       {nextChapters.length > 0 && (
         <>
@@ -491,6 +531,14 @@ export function Theory({ nav }) {
     <div className="page">
       <TopBar title="Teorie & formule" />
       <p className="dim">Formulele pe capitolele examenului, fiecare cu o rezolvare simplă care o aplică direct. Mai jos: formularul complet V–VIII.</p>
+      <div className="row gap8" style={{ marginBottom: 6 }}>
+        <button className="btn ghost grow" onClick={() => nav('memorize')}>
+          ❏ Memorare · cartonașe
+        </button>
+        <button className="btn primary grow" onClick={() => nav('quizzes')}>
+          ✎ Chestionare din formule
+        </button>
+      </div>
       <h3 className="section">Pe capitolele examenului</h3>
       {['Algebră', 'Geometrie'].map((d) => (
         <div key={d}>
@@ -579,6 +627,24 @@ export function Formula({ nav, back, params }) {
           );
         })}
       </div>
+      <div className="row gap8" style={{ marginBottom: 12 }}>
+        <button className="btn ghost grow" onClick={() => nav('memorize', { id: f.id })}>
+          ❏ Memorează ({memStats(f.id).known}/{memStats(f.id).total})
+        </button>
+        {chapterQuizSize(f.id) >= 4 && (
+          <button
+            className="btn primary grow"
+            onClick={() =>
+              nav('quizRun', { kind: 'formula', scope: `formula:${f.id}`, title: f.title, ids: buildFormulaQuiz(Date.now(), f.id, chapterQuizSize(f.id)), minutes: Math.round(chapterQuizSize(f.id) * 1.2) })
+            }
+          >
+            ✎ Chestionar · {chapterQuizSize(f.id)} întrebări · 90%
+          </button>
+        )}
+      </div>
+      <button className="btn link" onClick={() => nav('practice', { filter: { theory: f.id } })}>
+        Exerciții din acest capitol de teorie →
+      </button>
       <SectionsBody sections={f.sections} examples={f.examples || []} />
     </div>
   );
@@ -681,10 +747,45 @@ function TheoryBody({ c }) {
 }
 
 // ───────────────────────── PROGRES ─────────────────────────
+// Procent corect pe o grupare (subiect, nivel, clasă), din rezolvările aprobate
+const groupStats = (subs, keyOf, keys) => {
+  const approved = subs.filter((x) => x.status === 'approved');
+  return keys.map((k) => {
+    const mine = approved.filter((x) => {
+      const ex = exerciseById(x.exerciseId);
+      return ex && keyOf(ex) === k;
+    });
+    const pts = mine.reduce((a, x) => a + (x.score || 0), 0);
+    const max = mine.reduce((a, x) => a + x.max, 0);
+    return { k, n: mine.length, pct: max ? Math.round((pts / max) * 100) : null };
+  });
+};
+
+function Bars3({ rows, label, color }) {
+  return (
+    <div className="card">
+      {rows.map((r) => (
+        <div key={r.k} className="bar-row">
+          <span className="bar-l">{label(r.k)}</span>
+          <div className="bar-t">
+            <div style={{ width: `${r.pct ?? 0}%`, background: typeof color === 'function' ? color(r.k) : color }} />
+          </div>
+          <span className="bar-v">{r.pct === null ? '–' : `${r.pct}%`}</span>
+          <span className="dim small" style={{ width: 34, textAlign: 'right' }}>{r.n}</span>
+        </div>
+      ))}
+      <div className="dim small" style={{ marginTop: 6 }}>procent din punctaj · ultima coloană = exerciții corectate</div>
+    </div>
+  );
+}
+
 export function ProgressPage({ nav }) {
-  const { subs } = useMe();
+  const { s, me, subs } = useMe();
   const ov = overallProgress(subs);
   const approved = subs.filter((x) => x.status === 'approved');
+  const quizzes = (s.quizAttempts || []).filter((q) => q.studentId === me.id).sort((a, b) => b.at - a.at);
+  const mk = mistakesOf(subs, quizzes);
+  const mem = memStats();
   return (
     <div className="page">
       <TopBar title="Progresul meu" />
@@ -698,6 +799,38 @@ export function ProgressPage({ nav }) {
           <small>în așteptare</small>
         </div>
       </div>
+
+      <div className="row gap8">
+        <div className="card grow tap" onClick={() => nav('mistakes')}>
+          <b style={{ fontSize: 22 }}>{mk.exWrong.length + mk.qWrong.length}</b>
+          <div className="dim small">greșeli de reluat →</div>
+        </div>
+        <div className="card grow tap" onClick={() => nav('quizzes')}>
+          <b style={{ fontSize: 22 }}>
+            {quizzes.filter((q) => q.passed).length}/{quizzes.length}
+          </b>
+          <div className="dim small">chestionare admise →</div>
+        </div>
+        <div className="card grow tap" onClick={() => nav('memorize')}>
+          <b style={{ fontSize: 22 }}>{mem.pct}%</b>
+          <div className="dim small">formule memorate →</div>
+        </div>
+      </div>
+
+      <h3 className="section">Pe subiectele examenului</h3>
+      <Bars3 rows={groupStats(subs, (ex) => ex.subject, SUBJECTS)} label={(k) => `Sub. ${k}`} color="var(--accent)" />
+      <h3 className="section">Pe niveluri de dificultate</h3>
+      <Bars3 rows={groupStats(subs, levelOf, LEVELS.map((l) => l.id))} label={(k) => LEVELS[k - 1].label} color={(k) => LEVELS[k - 1].color} />
+      <h3 className="section">Pe clase</h3>
+      <Bars3 rows={groupStats(subs, gradeOf, GRADES)} label={(k) => `cls. ${k}`} color="var(--lime)" />
+
+      {quizzes.length > 0 && (
+        <>
+          <h3 className="section">Ultimele chestionare</h3>
+          <QuizHistory quizzes={quizzes.slice(0, 5)} nav={nav} />
+        </>
+      )}
+
       <h3 className="section">Pe capitole</h3>
       {ov.per.map(({ chapter: c, coverage, correct, types }) => (
         <div key={c.id} className="prog-row" onClick={() => nav('chapter', { id: c.id })}>

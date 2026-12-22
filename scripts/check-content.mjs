@@ -6,6 +6,9 @@ import { PRACTICE } from '../src/data/practice.js';
 import { MANUAL } from '../src/data/manuals.js';
 import { MANUAL_III } from '../src/data/manual-sub3.js';
 import { FORMULARY } from '../src/data/formulas.js';
+import { TYPE_META } from '../src/data/taxonomy.js';
+import { SCHEMES } from '../src/data/schemes.js';
+import { formulaItemsFor, formulaQuestion, buildProblemQuiz, problemQuestion } from '../src/data/quizzes.js';
 
 const errs = [];
 const tex = (s, where) => {
@@ -75,6 +78,29 @@ for (const f of FORMULARY) {
   (f.examples || []).forEach((x) => { tex(x.problem, f.id); x.steps.forEach((s) => tex(s, f.id)); tex(x.answer, f.id); });
 }
 for (const c of CHAPTERS) if (!FORMULARY.some((f) => f.related.includes(c.id))) errs.push(`${c.id}: fără capitol de formular`);
+// clasificare: fiecare tip are clasă + capitol de teorie existent
+for (const c of CHAPTERS) for (const tp of c.types) {
+  const m = TYPE_META[tp.id];
+  if (!m) errs.push(`taxonomie: lipsește tipul ${tp.id}`);
+  else if (!fids.has(m[1])) errs.push(`taxonomie: ${tp.id} → formular ${m[1]} inexistent`);
+}
+// scheme de geometrie
+const geoTypes = CHAPTERS.filter((c) => ['drepte-unghiuri', 'triunghiul', 'dreptunghic', 'patrulatere', 'cercul', 'spatiu'].includes(c.id)).flatMap((c) => c.types.map((t) => t.id));
+for (const id of geoTypes) if (!SCHEMES[id]) errs.push(`schemă lipsă pentru tipul ${id}`);
+for (const [id, sc] of Object.entries(SCHEMES)) {
+  [...sc.know, sc.ask, ...sc.link, ...sc.plan, sc.trap].forEach((x) => tex(x, `schema ${id}`));
+  sc.fig.base.forEach((sh) => sh.slice(1).forEach((n) => { if (typeof n === 'string' && ['s', 'd', 'f', 'ra', 'ang', 'dot'].includes(sh[0]) && !sc.fig.P[n]) errs.push(`schema ${id}: punct ${n}`); }));
+}
+// chestionare: fiecare întrebare din formule are 4 variante distincte, iar varianta corectă e cea bună
+let nq = 0;
+for (const it of formulaItemsFor(null)) for (const d of ['A', 'B']) {
+  const q = formulaQuestion(`F|${it.key}|${d}`); nq++;
+  if (!q || q.options.length !== 4 || new Set(q.options).size !== 4) errs.push(`chestionar: ${it.key} ${d} nu are 4 variante distincte`);
+  q?.options.forEach((o) => tex(o, `chestionar ${it.key}`));
+}
+const pq = buildProblemQuiz(1);
+if (pq.length !== 26 || pq.some((id) => !problemQuestion(id))) errs.push('chestionar de probleme: nu are 26 de întrebări valide');
+console.log(`chestionare: ${nq} întrebări din formule, ${all.filter((x) => x.kind === 'mc').length} din probleme; ${Object.keys(SCHEMES).length} scheme de geometrie`);
 console.log(`formular: ${FORMULARY.length} capitole, ${nf} formule/noțiuni, ${FORMULARY.reduce((a, f) => a + (f.examples || []).length, 0)} exemple`);
 console.log(`${all.length} exerciții, ${CHAPTERS.length} capitole, ${EXAMS.length} subiecte`);
 if (errs.length) { console.log(errs.join('\n')); process.exit(1); } else console.log('OK');

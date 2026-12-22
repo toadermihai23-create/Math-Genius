@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { QuizHistory, mistakesOf } from './Learn.jsx';
+import { InstallCard, SyncBadge } from '../components/Install.jsx';
 import { useStore, actions, planFor } from '../store.js';
 import { CHAPTERS, chapterById } from '../data/chapters.js';
 import { overallProgress, exerciseById, examResult } from '../logic.js';
@@ -18,6 +20,7 @@ export function TeacherHome({ nav }) {
         <div>
           <div className="dim">Panou</div>
           <h1>Profesor</h1>
+          <SyncBadge />
         </div>
         <button className="icon-btn" onClick={() => actions.logout()} title="Ieșire">
           ⎋
@@ -30,6 +33,7 @@ export function TeacherHome({ nav }) {
         <p>Elevii primesc rezolvarea pe pași și punctajul doar după aprobarea ta.</p>
         <button className="btn dark block">Deschide coada de aprobări</button>
       </div>
+      <InstallCard />
 
       <h3 className="section">Elevi</h3>
       {s.students.map((st) => {
@@ -163,6 +167,13 @@ export function PlanEditor({ plan, onChange, note }) {
         />
         <span>Mod antrenament: grilele se corectează imediat, fără aprobare</span>
       </label>
+      <div className="switch">
+        <span className="grow">Chestionarul de probleme (26 întrebări): admis cu minimum</span>
+        <select value={plan.quizPass || 22} onChange={(e) => onChange({ quizPass: Number(e.target.value) })}>
+          <option value={21}>21 corecte</option>
+          <option value={22}>22 corecte</option>
+        </select>
+      </div>
     </div>
   );
 }
@@ -175,6 +186,8 @@ export function StudentDetail({ nav, back, params }) {
   const ov = overallProgress(subs);
   const [sure, setSure] = useState(false);
   const attempts = s.examAttempts.filter((a) => a.studentId === st.id && a.finishedAt);
+  const quizzes = (s.quizAttempts || []).filter((q) => q.studentId === st.id).sort((a, b) => b.at - a.at);
+  const mist = mistakesOf(subs, quizzes);
   return (
     <div className="page">
       <TopBar title={st.name} onBack={back} />
@@ -206,6 +219,17 @@ export function StudentDetail({ nav, back, params }) {
           ))}
         </div>
       ))}
+
+      {quizzes.length > 0 && (
+        <>
+          <h3 className="section">Chestionare</h3>
+          <div className="card small">
+            {quizzes.filter((q) => q.passed).length} admise din {quizzes.length} · greșeli de recapitulat: {mist.exWrong.length} exerciții,{' '}
+            {mist.qWrong.length} întrebări
+          </div>
+          <QuizHistory quizzes={quizzes.slice(0, 12)} />
+        </>
+      )}
 
       {attempts.length > 0 && (
         <>

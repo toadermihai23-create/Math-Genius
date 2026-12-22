@@ -653,6 +653,15 @@ export const FORMULARY = [
         ],
       },
       {
+        title: 'Construcția triunghiurilor',
+        items: [
+          { f: t`\text{L.U.L.}`, d: 'Se dau două laturi și unghiul dintre ele: construim unghiul cu raportorul, pe laturile lui măsurăm cele două lungimi, apoi unim capetele.' },
+          { f: t`\text{U.L.U.}`, d: 'Se dau două unghiuri și latura dintre ele: construim segmentul, în capetele lui construim cele două unghiuri, de aceeași parte; intersecția laturilor este al treilea vârf.' },
+          { f: t`\text{L.L.L.}`, d: 'Se dau cele trei laturi: construim o latură, din capetele ei trasăm arce de cerc cu razele egale cu celelalte două laturi; intersecția arcelor este al treilea vârf (este nevoie de $a<b+c$).' },
+          { f: t`\hat A\equiv\hat A',\ \hat B\equiv\hat B',\ \hat C\equiv\hat C'`, d: 'În triunghiuri congruente / asemenea: laturile care se opun unghiurilor congruente se numesc laturi omoloage (corespondente); scriem vârfurile în aceeași ordine.' },
+        ],
+      },
+      {
         title: 'Linii importante în triunghi',
         items: [
           { f: t`AD\perp BC,\quad AD\cap BE\cap CF=\{H\}`, d: 'Înălțimile se intersectează în ortocentrul $H$.' },

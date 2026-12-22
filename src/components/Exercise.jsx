@@ -3,6 +3,8 @@ import { M, Figure, Tag, GeoFig } from './ui.jsx';
 import { actions, useStore, planFor } from '../store.js';
 import { scoreMC, stepOrder, lastSub, altOrder, hasAlts, scoreSteps } from '../logic.js';
 import { chapterById } from '../data/chapters.js';
+import { gradeOf, levelOf, levelById, isGeometry } from '../data/taxonomy.js';
+import { SchemeCard } from './Scheme.jsx';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 
@@ -18,6 +20,8 @@ export function ExerciseHeader({ ex }) {
       <div className="row wrap gap6" style={{ marginTop: 8 }}>
         <Tag color={ch?.color}>{ch?.title}</Tag>
         {tp && <Tag>{tp.title}</Tag>}
+        <Tag>cls. a {gradeOf(ex)}-a</Tag>
+        <Tag color={levelById(levelOf(ex)).color}>{levelById(levelOf(ex)).label}</Tag>
         {ex.source && <Tag>{ex.source}</Tag>}
       </div>
     </div>
@@ -41,6 +45,7 @@ export default function Exercise({ ex, studentId, attemptId = null, onNext }) {
         <M>{ex.statement}</M>
         <Figure fig={ex.figure} />
       </div>
+      {isGeometry(ex) && <SchemeCard key={`${ex.id}-${!showRunner && prev?.status === 'approved'}`} ex={ex} solved={!showRunner && prev?.status === 'approved'} />}
 
       {showRunner ? (
         ex.kind === 'mc' ? (

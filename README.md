@@ -27,6 +27,21 @@ proprietarul paginii intră ca **profesor** (fără PIN), iar elevii intră cu c
    plus **formularul complet V–VIII** (22 de capitole: Algebră I–X, Geometrie I–XII, ~355 de formule și noțiuni,
    cu exemple rezolvate), legat de capitolele examenului în care se folosește.
 
+## Chestionare, memorare, greșeli
+
+- **Chestionar de probleme (ca la școala de șoferi):** 26 de întrebări grilă din toată materia (sau dintr-o clasă), 30 de minute, admis cu minimum 22 corecte (profesorul poate pune 21). Contoare: rămase / corecte / greșite, „Răspunde mai târziu”; testul se oprește când nu mai poți promova. La final: fiecare întrebare cu răspunsul ales, cel corect și rezolvarea pe pași.
+- **Chestionare din formule:** 18, 22 sau 26 de întrebări din toată materia, sau pe fiecare capitol de teorie din formular; admis cu 90%.
+- **Memorare:** cartonașe cu toate formulele din formular (enunț → formulă), cu „Știu / Mai repet”.
+- **Greșelile mele:** exercițiile corectate cu punctaj incomplet (cu pasul greșit și rezolvarea corectă) și întrebările greșite din chestionare, cu „Refă-le ca chestionar”.
+- **Exersează cu filtre:** pe clasă (V–VIII), capitol de examen, capitol de teorie, subiect (I/II/III) și nivel (ușor / mediu / dificil).
+- **Geometrie:** fiecare problemă are „Schema problemei” — desenul-tip, ce știu → ce caut → ce teoreme leagă datele → schema de rezolvare; după corectare apar și pașii problemei concrete.
+
+## Instalare și sincronizare
+
+- Pe claude.ai pagina se poate instala ca aplicație pe calculator (Mac / Windows / Linux) din aplicația Claude desktop — butonul „Instalează” apare pe ecranul principal. Contul claude.ai poate fi deschis cu Google.
+- La deschidere se afișează imediat ultima copie a datelor (cache pe dispozitiv), apoi se actualizează live. Scrierile apar instant și se trimit în fundal; indicatorul arată „se salvează / sincronizat”.
+- Fiecare încercare la un chestionar este un document separat (`u/{elev}/quiz/{id}`).
+
 ## Rezolvare pe pași
 
 - **Subiectele I și II (grilă):** fiecare pas are **două variante** (una corectă). Elevul alege la fiecare pas,
@@ -55,6 +70,10 @@ proprietarul paginii intră ca **profesor** (fără PIN), iar elevii intră cu c
 - `src/data/manual-sub3.js` — 10 probleme de tip Subiectul III după manuale (procente, reale, date, unghiuri, relații metrice, sisteme, triunghi isoscel, hexagon, con, funcții), cu pași, variante și figuri
 - `src/data/sub3-alts.js` — cele 3 variante greșite (cu explicație) pentru fiecare pas al problemelor de Subiectul III
 - `src/data/geo-figs.js` — figurile de geometrie pentru Subiectul III, cu construcțiile pe pași
+- `src/data/taxonomy.js` — clasa, capitolul de teorie și nivelul fiecărui tip de problemă
+- `src/data/schemes.js` — schemele de înțelegere și de rezolvare pentru geometrie (16 tipuri)
+- `src/data/quizzes.js` — generatorul de chestionare (probleme și formule), determinist după id
+- `src/views/Learn.jsx` — Exersează, Chestionare, Memorare, Greșelile mele
 - `src/logic.js` — punctare, progres, rezultate
 - `src/store.js` — stare: baza de date a paginii claude.ai (sincronizare elev–profesor) sau `localStorage` local
 

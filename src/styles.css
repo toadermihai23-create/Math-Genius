@@ -288,3 +288,89 @@ pre { white-space: pre-wrap; font-family: inherit; margin: 6px 0; }
 .mywork .sline + .sline { border-top-color: var(--line); }
 .solve-fig { margin-bottom: 12px; }
 .picked-wrong { margin-bottom: 6px; }
+
+/* ───────── filtre, chips ───────── */
+.chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.filter { margin-bottom: 4px; }
+.filter .chips { margin: 6px 0 10px; }
+select {
+  font: inherit; font-size: 14px; color: var(--text); background: var(--card2); border: 1px solid var(--line);
+  border-radius: 12px; padding: 10px 12px; max-width: 100%; flex: 1 1 200px;
+}
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+.tap { cursor: pointer; }
+.err-score { color: var(--red); }
+
+/* ───────── sincronizare + instalare ───────── */
+.sync { display: inline-block; font-size: 11px; font-family: 'JetBrains Mono', monospace; margin-top: 4px; color: var(--dim); }
+.sync.ok { color: var(--green); }
+.sync.busy { color: var(--yellow); }
+.sync.err { color: var(--red); }
+.install { display: flex; gap: 12px; align-items: center; margin-top: 12px; border-color: rgba(123, 108, 246, 0.5); }
+
+/* ───────── chestionar ───────── */
+.quiz-hero { background: linear-gradient(135deg, #4fc3f7, #7b6cf6); color: #111; border: 0; }
+.quiz-hero h2 { margin: 8px 0 6px; }
+.quiz-hero p { margin: 0 0 6px; font-size: 14px; }
+.quiz-hero .chip { background: rgba(255, 255, 255, 0.6); color: #111; }
+.quiz-hero .chip.on { background: #111; color: #fff; }
+.quiz-hero .dim { color: rgba(0, 0, 0, 0.6); }
+.quiz-board { display: flex; gap: 6px; margin-bottom: 10px; transition: transform 0.2s; }
+.quiz-board > div { flex: 1; background: var(--card2); border-radius: 14px; padding: 8px 6px; text-align: center; }
+.quiz-board small { color: var(--dim); font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; }
+.quiz-board b { font-size: 20px; }
+.quiz-board b i { font-size: 11px; color: var(--dim); font-style: normal; }
+.quiz-board .ok b { color: var(--green); }
+.quiz-board .no b { color: var(--red); }
+.quiz-board.ok .ok { background: rgba(34, 212, 123, 0.25); }
+.quiz-board.no .no { background: rgba(255, 92, 108, 0.25); }
+.quiz-formula { font-size: 20px; padding: 10px 0; overflow-x: auto; }
+.opt { display: flex; gap: 12px; align-items: center; text-align: left; width: 100%; background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 12px 14px; overflow-x: auto; }
+.opt.sel { border-color: var(--accent); background: rgba(123, 108, 246, 0.18); }
+.opt-l { width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%; background: var(--card2); display: grid; place-items: center; font-family: 'JetBrains Mono', monospace; font-size: 13px; }
+.opt.sel .opt-l { background: var(--accent); }
+.opt.static { padding: 8px 12px; border-width: 1px; }
+.opt.right { border-color: var(--green); background: rgba(34, 212, 123, 0.12); }
+.opt.right .opt-l { background: var(--green); color: #111; }
+.opt.wrongpick { border-color: var(--red); background: rgba(255, 92, 108, 0.12); }
+.opt.wrongpick .opt-l { background: var(--red); color: #111; }
+.qrev { border-left: 4px solid var(--green); }
+.qrev.no { border-left-color: var(--red); }
+.badge { font-family: 'JetBrains Mono', monospace; font-size: 10px; padding: 4px 8px; border-radius: 8px; font-weight: 600; }
+.badge.ok { background: var(--green); color: #111; }
+.badge.no { background: var(--red); color: #111; }
+.verdict { text-align: center; padding: 22px; }
+.verdict.ok { background: rgba(34, 212, 123, 0.15); border-color: var(--green); }
+.verdict.no { background: rgba(255, 92, 108, 0.15); border-color: var(--red); }
+.verdict-big { font-size: 34px; font-weight: 700; letter-spacing: 0.04em; }
+.verdict.ok .verdict-big { color: var(--green); }
+.verdict.no .verdict-big { color: var(--red); }
+
+/* ───────── cartonașe ───────── */
+.flash { background: var(--card); border: 1px solid var(--line); border-radius: 26px; padding: 22px 18px; margin: 14px 0; min-height: 240px; display: flex; flex-direction: column; gap: 14px; cursor: pointer; }
+.flash.back { border-color: var(--lime); }
+.flash-q { font-size: 17px; line-height: 1.5; }
+.flash-a { background: var(--card2); border-radius: 16px; padding: 10px; overflow-x: auto; font-size: 18px; }
+.flash-hint { margin-top: auto; color: var(--dim); font-size: 13px; text-align: center; }
+
+/* ───────── schema problemei ───────── */
+.scheme .scheme-fig { background: #fff; border-radius: 16px; padding: 8px; margin: 10px 0; }
+.scheme .scheme-fig .dim { color: #666; }
+.flow { display: flex; flex-direction: column; align-items: stretch; }
+.flow-box { border-radius: 16px; padding: 10px 12px; font-size: 14px; line-height: 1.5; color: #111; }
+.flow-box small { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.05em; opacity: 0.7; margin-bottom: 4px; }
+.flow-box ol { margin: 2px 0 0; padding-left: 20px; }
+.flow-box.know { background: #b39dff; }
+.flow-box.ask { background: #ffd54f; }
+.flow-box.link { background: #7cf29c; }
+.flow-box.plan { background: #4fc3f7; }
+.flow-box.mine { background: #c6f432; }
+.flow-arrow { text-align: center; color: var(--dim); font-size: 18px; line-height: 1.2; }
+.flow-trap { margin-top: 10px; font-size: 13px; color: var(--yellow); }
+
+/* ───────── progres pe grupe ───────── */
+.bar-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 13px; }
+.bar-l { width: 64px; flex-shrink: 0; }
+.bar-t { flex: 1; height: 10px; border-radius: 99px; background: var(--card2); overflow: hidden; }
+.bar-t > div { height: 100%; border-radius: 99px; }
+.bar-v { width: 40px; text-align: right; font-family: 'JetBrains Mono', monospace; }

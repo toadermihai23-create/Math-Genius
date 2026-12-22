@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useStore, actions } from './store.js';
 import * as St from './views/Student.jsx';
 import * as Tc from './views/Teacher.jsx';
+import * as Ln from './views/Learn.jsx';
 
 // ───────── Autentificare ─────────
 // cloud: profesor = proprietarul paginii (fără PIN); elev = contul claude.ai, cu numele scris o dată
@@ -152,6 +153,7 @@ const STUDENT_TABS = [
   ['exams', 'Examen', '①'],
   ['chapters', 'Capitole', '②'],
   ['theory', 'Teorie', '③'],
+  ['quizzes', 'Teste', '✎'],
   ['progress', 'Progres', '★'],
 ];
 
@@ -167,6 +169,12 @@ const STUDENT_VIEWS = {
   theory: St.Theory,
   formula: St.Formula,
   progress: St.ProgressPage,
+  practice: Ln.Practice,
+  quizzes: Ln.Quizzes,
+  quizRun: Ln.QuizRun,
+  quizResult: Ln.QuizResult,
+  memorize: Ln.Memorize,
+  mistakes: Ln.Mistakes,
 };
 const TEACHER_VIEWS = {
   home: Tc.TeacherHome,
@@ -214,10 +222,6 @@ export default function App() {
               <small>{label}</small>
             </button>
           ))}
-          <button onClick={() => actions.logout()} title="Schimbă utilizatorul">
-            <span>⎋</span>
-            <small>Ieșire</small>
-          </button>
         </nav>
       )}
     </Shell>
