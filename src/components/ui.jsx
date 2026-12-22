@@ -103,7 +103,7 @@ export function Figure({ fig }) {
   if (!fig) return null;
   if (fig.kind === 'bars') return <Bars {...fig} />;
   if (fig.kind === 'line') return <PointsLine {...fig} />;
-  if (fig.kind === 'geo') return <GeoFig geo={fig} />;
+  if (fig.kind === 'geo') return <GeoFig geo={fig} layers={fig.hl ? [{ shapes: fig.hl, state: 'active' }] : []} />;
   return null;
 }
 
@@ -123,6 +123,7 @@ export function GeoFig({ geo, layers = [] }) {
   Object.values(Q).forEach(([x, y]) => (xs.push(x), ys.push(y)));
   geo.base.forEach((sh) => {
     if (sh[0] === 'c') { const [cx, cy] = Q[sh[1]]; xs.push(cx - sh[2], cx + sh[2]); ys.push(cy - sh[2], cy + sh[2]); }
+    if (sh[0] === 'e') { const [cx, cy] = Q[sh[1]]; xs.push(cx - sh[2], cx + sh[2]); ys.push(cy - sh[3], cy + sh[3]); }
   });
   const minx = Math.min(...xs), maxx = Math.max(...xs), miny = Math.min(...ys), maxy = Math.max(...ys);
   const pad = 26, MW = 320 - 2 * pad, MH = 230 - 2 * pad;
@@ -147,6 +148,12 @@ export function GeoFig({ geo, layers = [] }) {
       } else if (type === 'c') {
         const [x, y] = S(a[0]);
         out.push(<circle key={key} cx={x} cy={y} r={a[1] * sc} className={cls} fill="none" />);
+      } else if (type === 'e') {
+        // elipsă (baza conului / cilindrului): ['e', O, rx, ry, jumătateaDeSusPunctată]
+        const [x, y] = S(a[0]);
+        const rx = a[1] * sc, ry = a[2] * sc;
+        out.push(<path key={key} d={`M${x - rx},${y} A${rx},${ry} 0 0 0 ${x + rx},${y}`} className={cls} fill="none" />);
+        out.push(<path key={key + 't'} d={`M${x - rx},${y} A${rx},${ry} 0 0 1 ${x + rx},${y}`} className={`${cls} ${a[3] ? 'geo-dash' : ''}`} fill="none" />);
       } else if (type === 'dot') {
         used.add(a[0]);
       } else if (type === 'ra' || type === 'ang') {

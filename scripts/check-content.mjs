@@ -8,6 +8,7 @@ import { MANUAL_III } from '../src/data/manual-sub3.js';
 import { FORMULARY } from '../src/data/formulas.js';
 import { TYPE_META } from '../src/data/taxonomy.js';
 import { SCHEMES } from '../src/data/schemes.js';
+import { ITEM_FIGS } from '../src/data/geo-items.js';
 import { formulaItemsFor, formulaQuestion, buildProblemQuiz, problemQuestion } from '../src/data/quizzes.js';
 
 const errs = [];
@@ -57,7 +58,7 @@ for (const c of CHAPTERS) {
 // figuri de geometrie: puncte existente, câte o listă de construcții pentru fiecare pas
 for (const ex of all) {
   const g = ex.figure?.kind === 'geo' ? ex.figure : null;
-  if (!g) continue;
+  if (!g || !ex.parts) continue;
   const chk = (sh, w) => sh.forEach((x) => {
     const names = x[0] === 'lbl' ? x.slice(1, 3) : x[0] === 'txt' ? [x[1]] : x[0] === 'c' ? [x[1]] : x.slice(1);
     names.forEach((n) => { if (!(n in g.P)) errs.push(`${ex.id} ${w}: punct ${n}`); });
@@ -91,6 +92,17 @@ for (const [id, sc] of Object.entries(SCHEMES)) {
   [...sc.know, sc.ask, ...sc.link, ...sc.plan, sc.trap].forEach((x) => tex(x, `schema ${id}`));
   sc.fig.base.forEach((sh) => sh.slice(1).forEach((n) => { if (typeof n === 'string' && ['s', 'd', 'f', 'ra', 'ang', 'dot'].includes(sh[0]) && !sc.fig.P[n]) errs.push(`schema ${id}: punct ${n}`); }));
 }
+// figurile itemilor: exercițiu existent, puncte definite
+for (const [id, g] of Object.entries(ITEM_FIGS)) {
+  if (!ids.has(id)) errs.push(`figură pentru item inexistent ${id}`);
+  [...g.base, ...(g.hl || [])].forEach((sh) => {
+    const names = ['lbl', 'txt'].includes(sh[0]) ? sh.slice(1, sh[0] === 'lbl' ? 3 : 2) : ['c', 'e'].includes(sh[0]) ? [sh[1]] : sh.slice(1);
+    names.forEach((n) => { if (!g.P[n]) errs.push(`figura ${id}: punct ${n}`); });
+  });
+}
+const geoCh = ['drepte-unghiuri', 'triunghiul', 'dreptunghic', 'patrulatere', 'cercul', 'spatiu'];
+const noFig = all.filter((x) => x.kind === 'mc' && geoCh.includes(x.chapter) && !x.figure && !ITEM_FIGS[x.id]).map((x) => x.id);
+if (noFig.length) errs.push(`itemi de geometrie fără figură: ${noFig.join(', ')}`);
 // chestionare: fiecare întrebare din formule are 4 variante distincte, iar varianta corectă e cea bună
 let nq = 0;
 for (const it of formulaItemsFor(null)) for (const d of ['A', 'B']) {

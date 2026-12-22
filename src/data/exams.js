@@ -12,6 +12,7 @@
 // Problemă Subiect III:
 //   parts[]          – a), b); fiecare cu steps[] punctați ca în barem (1p/pas)
 //                      + alts (sub3-alts.js): 3 variante greșite pe pas → elevul alege din 4
+import { ITEM_FIGS } from './geo-items.js';
 import { GEO_FIGS } from './geo-figs.js';
 import { SUB3_ALTS } from './sub3-alts.js';
 
@@ -759,7 +760,8 @@ const withAlts = (it) =>
       };
 const withFigs = (items) => items.map((it0) => {
   const it = withAlts(it0);
-  return GEO_FIGS[it.id] ? { ...it, figure: { kind: 'geo', ...GEO_FIGS[it.id] } } : it;
+  if (GEO_FIGS[it.id]) return { ...it, figure: { kind: 'geo', ...GEO_FIGS[it.id] } };
+  return !it.figure && ITEM_FIGS[it.id] ? { ...it, figure: { kind: 'geo', ...ITEM_FIGS[it.id] } } : it;
 });
 
 export const EXAMS = [

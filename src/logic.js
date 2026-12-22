@@ -4,6 +4,7 @@ import { EXAMS } from './data/exams.js';
 import { PRACTICE } from './data/practice.js';
 import { MANUAL } from './data/manuals.js';
 import { MANUAL_III } from './data/manual-sub3.js';
+import { ITEM_FIGS } from './data/geo-items.js';
 
 // Toate exercițiile, cu sursa atașată
 export const ALL_EXERCISES = [
@@ -11,7 +12,7 @@ export const ALL_EXERCISES = [
   ...PRACTICE,
   ...MANUAL,
   ...MANUAL_III,
-];
+].map((x) => (!x.figure && ITEM_FIGS[x.id] ? { ...x, figure: { kind: 'geo', ...ITEM_FIGS[x.id] } } : x));
 export const exerciseById = (id) => ALL_EXERCISES.find((x) => x.id === id);
 export const exercisesFor = (chapterId, typeId) =>
   ALL_EXERCISES.filter((x) => x.chapter === chapterId && (!typeId || x.type === typeId));
